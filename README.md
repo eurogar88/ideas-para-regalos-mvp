@@ -6,7 +6,7 @@ MVP público y mobile-first de recomendaciones de regalos. La experiencia funcio
 
 - Asistente de 8 pasos: relación, género, edad aproximada, ocasión, presupuesto, gusto principal, estilo y país del comprador.
 - Motor determinista local con catálogo editorial y ranking por coincidencias.
-- Catálogo editorial de 360 ideas base únicas y más de 300 búsquedas de producto diferenciadas; la capa de 19 enfoques editoriales permite recorrer más de 6.000 composiciones compatibles sin repetir la misma combinación.
+- Catálogo editorial de 390 ideas y 19 enfoques. Navidad, Reyes y Amigo invisible amplían las búsquedas de temporada, con topes de 10, 15 y 20 € y filtros de edad.
 - Un único modo de resultado: Mejor encaje. “Ver otras ideas” genera otra tanda relevante y el historial anónimo local evita repetir composiciones para el mismo perfil.
 - Diez recomendaciones con título, motivo, precio orientativo, pista de compra y un enlace de salida. Cuando Amazon responde, la tarjeta muestra un producto concreto consultado en tiempo real —foto, título, precio y ficha— y mantiene “Ver similares” como búsqueda afinada para comparar talla, color, vendedor o disponibilidad. Si la API no está disponible, la experiencia degrada limpiamente a la búsqueda relevante editorial.
 - Cada idea permite copiar o compartir su enlace por WhatsApp, X o Telegram. Si Amazon devuelve una ficha, se comparte el enlace al producto. En caso contrario, se comparte la búsqueda afiliada. Los enlaces a selecciones creados en versiones anteriores siguen abriendo sus resultados.
@@ -57,7 +57,7 @@ Es una web estática sin dependencias externas:
 - docs/gpt-recovery.md: recuperación y límites de la configuración del GPT.
 - docs/growth-playbook.md: acciones priorizadas para SEO, AEO, viralidad, PWA, medición y monetización responsable.
 - docs/seo-content-calendar.md: clusters editoriales, cadencia de publicación, reglas de calidad y checklist de cada URL.
-- docs/catalog-operations.md: reglas para mantener las 360 ideas, ampliar variedad, superar 5.000 composiciones y operar fichas de producto reales.
+- docs/catalog-operations.md: criterios para ampliar las ideas, rotar búsquedas y consultar fichas de Amazon.
 - aviso-legal/, terminos-de-uso/, privacidad/ y cookies/: textos legales de lanzamiento enlazados desde el footer.
 
 La aplicación usa rutas relativas y no acopla la lógica al dominio, por lo que el cambio a `regalazo.xyz` no requiere reescribir la experiencia. El ranking determinista mantiene la relevancia y la trazabilidad; la función server-side opcional añade fichas vivas de Amazon sin exponer credenciales. Si algún día se añade IA, solo podrá devolver IDs de productos del catálogo permitido y motivos de recomendación. Nunca debe inventar fichas ni URLs de afiliación.
@@ -76,9 +76,9 @@ Si algún día se prueba IA, primero habrá que confirmar con el propietario del
 
 ## Productos concretos y escalabilidad
 
-El catálogo editorial contiene 360 ideas y 19 enfoques para adaptar las consultas a los gustos, la ocasión y el presupuesto. Cada consulta puede encontrar productos distintos a medida que cambia el surtido del marketplace.
+El catálogo editorial contiene 390 ideas y 19 enfoques para adaptar la búsqueda al perfil. La portada destaca las ocasiones de temporada automáticamente cada año y las guías conservan sus direcciones.
 
-La función `SearchItems` solicita tres candidatos disponibles por idea y selecciona el primer candidato válido de cada búsqueda. Las fichas duplicadas se descartan dentro de la tanda. La ficha y “Ver similares” usan enlaces de afiliación cuando el marketplace tiene un ID configurado. Si Amazon deniega el acceso o faltan fichas válidas, las ideas correspondientes abren la búsqueda de Amazon. Las fichas se consultan en el momento y las estimaciones del catálogo editorial se identifican como orientativas.
+La función `SearchItems` consulta hasta diez candidatos por página y valida la tienda, el enlace y el precio máximo. Durante la sesión, el navegador recuerda las fichas ya mostradas y el avance por consulta. Al pedir más ideas puede enviar esos identificadores y avanzar de página. Las tarjetas conservan una búsqueda de Amazon desde que aparecen y muestran un enlace de ficha y “Ver similares” si hay un candidato válido. Un rechazo de acceso activa una pausa de tres minutos y las siguientes tandas vuelven a probar automáticamente al vencer.
 
 Para activar las fichas concretas en producción, Netlify debe tener estas variables protegidas en el contexto de producción: `AMAZON_CREATORS_CLIENT_ID`, `AMAZON_CREATORS_CLIENT_SECRET`, `AMAZON_CREATORS_VERSION` y `AMAZON_PARTNER_TAG_ES` (más un `AMAZON_PARTNER_TAG_<PAÍS>` verificado para cada marketplace adicional). Tras cambiar variables hay que publicar un nuevo deploy para que la función las reciba.
 

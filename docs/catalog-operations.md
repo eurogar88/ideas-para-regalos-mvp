@@ -2,11 +2,9 @@
 
 ## Alcance actual
 
-Regalazo mantiene un catálogo local de 360 ideas base únicas. Cada idea tiene un identificador estable, una intención de búsqueda de Amazon, una franja de precio orientativa, intereses, estilos, relaciones, edades, ocasiones y una explicación editorial. El motor combina esas ideas con 19 enfoques editoriales, por lo que una persona puede recorrer más de 6.000 composiciones compatibles sin que el modelo invente productos ni enlaces.
+Regalazo mantiene 390 ideas base y 19 enfoques de búsqueda. Cada idea tiene un identificador estable, una consulta, un presupuesto orientativo y señales de edad, relación, ocasión e intereses. Las 30 ideas nuevas están dirigidas a Navidad, Reyes y Amigo invisible.
 
-Esto no equivale a 360 SKU en tiempo real. La web ahora puede consultar Amazon Creators API server-side para resolver cada una de las diez intenciones visibles a un producto concreto con ficha, imagen y precio de oferta. Si una consulta no devuelve una ficha válida, esa tarjeta conserva la búsqueda editorial como fallback. “Ver similares” es siempre la salida de búsqueda para comparar alternativas.
-
-No se persigue una lista estática de 5.000 ASIN. Una cifra grande de productos sin revisión se queda vieja y empeora la confianza. La combinación correcta es: muchas intenciones editoriales bien diferenciadas, 19 enfoques de búsqueda, consultas live de Amazon, deduplicación por ASIN, una ficha principal por idea y búsqueda de similares para ampliar la elección. Así el inventario potencial puede superar 5.000 sin convertir el repositorio en una base de precios/stock caducada.
+Amazon Creators API resuelve las intenciones a fichas concretas cuando hay acceso. Cada tarjeta conserva una búsqueda de Amazon hasta que recibe una ficha válida. La ficha añade “Ver similares” para comparar alternativas. Amazon proporciona el surtido y los precios en cada consulta.
 
 ## Regla para añadir una idea
 
@@ -20,9 +18,9 @@ Una idea nueva solo entra si aporta una intención de compra distinta. Antes de 
 
 ## Cómo mantener variedad
 
-La primera pasada prioriza familias de producto que aún no se han mostrado para ese perfil. Cuando ya han aparecido todas las familias compatibles, el motor puede volver a ellas con otra composición editorial, pero no repite la misma combinación exacta. La memoria se guarda únicamente en el navegador y se limita al tamaño del catálogo compuesto.
+“Ver otras ideas” prioriza familias y búsquedas distintas de las últimas mostradas, dentro del presupuesto y la edad indicados. Al agotarse las opciones válidas, puede reaparecer una familia. Las páginas de temporada se mantienen en el sitemap y sus atajos reaparecen automáticamente cada noviembre.
 
-Los botones “Ya lo tiene” y “No me encaja” descartan la familia de la tarjeta pulsada y sustituyen esa tarjeta individualmente. No se debe cambiar este comportamiento por una regeneración completa: conservar las opciones que ya interesaban es parte de la confianza del recomendador.
+“Cambiar esta idea” sustituye solo esa tarjeta. Para las fichas concretas, el navegador guarda en memoria los últimos 120 identificadores por marketplace durante la sesión y una página siguiente por búsqueda. El servidor descarta esos identificadores y los repetidos de la misma tanda.
 
 ## Rotación editorial sin deploy diario
 
@@ -34,4 +32,4 @@ La cadencia semanal es deliberada: da tiempo a que una idea se vea, se comparta 
 
 La ficha concreta se obtiene bajo demanda desde `netlify/functions/amazon-products.mjs`. La función no expone credenciales, restringe el marketplace, valida el dominio del enlace y solo devuelve resultados con título, precio y URL de ficha. Las imágenes se aceptan únicamente desde hosts CDN conocidos de Amazon. El navegador muestra la hora de consulta para no presentar la información como permanente.
 
-Si en el futuro se necesita una capa editorial persistente, se deben seleccionar primero 60–100 intenciones de alto tráfico y revisar productos reales con una fecha de revisión y una fuente autorizada para imagen, precio y disponibilidad. No se debe copiar un listado masivo sin mantenimiento.
+Cada tanda admite hasta diez consultas y dos búsquedas de continuación. El servidor valida el tope de precio, limita el ritmo de peticiones por instancia y conserva las búsquedas para las tarjetas sin candidatos. Ante un rechazo de acceso, vuelve a intentar cuando pasan tres minutos y el visitante pide más ideas.

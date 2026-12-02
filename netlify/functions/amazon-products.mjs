@@ -16,10 +16,17 @@ const TOKEN_ENDPOINTS = Object.freeze({
 
 const AMAZON_API_URL = 'https://creatorsapi.amazon/catalog/v1/searchItems';
 const MAX_QUERIES = 10;
+const ITEMS_PER_SEARCH = 10;
+const MAX_SEARCH_PAGE = 10;
+const MAX_FOLLOWUPS = 2;
+const SEARCH_INTERVAL_MS = 1050;
+const ACCESS_RETRY_MS = 3 * 60 * 1000;
 const REQUEST_WINDOW_MS = 60 * 1000;
 const REQUESTS_PER_WINDOW = 4;
 const requestLog = new Map();
 const tokenCache = new Map();
+const accessPausedUntil = new Map();
+let nextSearchAt = 0;
 
 function envValue(name) {
   if (typeof Netlify !== 'undefined' && Netlify.env && typeof Netlify.env.get === 'function') {
@@ -61,13 +68,20 @@ function normaliseQueries(value) {
     var id = String(item.id || '').trim().slice(0, 120);
     var query = String(item.query || '').replace(/\s+/g, ' ').trim().slice(0, 180);
     var maxPrice = Number(item.maxPrice);
+    var page = Number(item.page);
     if (!id || !query) return null;
     return {
       id: id,
       query: query,
+      page: Number.isInteger(page) && page > 0 ? Math.min(page, MAX_SEARCH_PAGE) : 1,
       maxPrice: Number.isFinite(maxPrice) && maxPrice > 0 ? Math.min(Math.round(maxPrice), 100000) : null
     };
   }).filter(Boolean);
+}
+
+function normaliseAsin(value) {
+  const asin = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  return /^[A-Z0-9]{10}$/.test(asin) ? asin : '';
 }
 
 function isAllowedAmazonUrl(value, domain, partnerTag) {
@@ -103,19 +117,26 @@ function firstValue(value) {
   return '';
 }
 
-function normaliseItem(item, requestId, marketplace, partnerTag) {
-  if (!item || !item.asin || !isAllowedAmazonUrl(item.detailPageURL, marketplace.domain, partnerTag)) return null;
+function normaliseItem(item, lookup, marketplace, partnerTag) {
+  var asin = normaliseAsin(item && item.asin);
+  if (!asin || !isAllowedAmazonUrl(item.detailPageURL, marketplace.domain, partnerTag)) return null;
   var title = firstValue(item.itemInfo && item.itemInfo.title);
   var image = item.images && item.images.primary && (item.images.primary.large || item.images.primary.medium || item.images.primary.small);
-  var listing = item.offersV2 && Array.isArray(item.offersV2.listings) ? item.offersV2.listings[0] : null;
-  var price = listing && listing.price ? listing.price : null;
-  var money = price && price.money ? price.money : price;
-  var priceAmount = money && Number(money.amount);
-  var priceDisplay = money && firstValue(money.displayAmount);
-  if (!title || !money || !Number.isFinite(priceAmount) || priceAmount <= 0) return null;
+  var listings = item.offersV2 && item.offersV2.listings;
+  var money = Array.isArray(listings) && listings.map(function (listing) {
+    var price = listing && listing.price;
+    return price && (price.money || price);
+  }).find(function (candidate) {
+    if (!candidate || (candidate.currency && candidate.currency !== marketplace.currency)) return false;
+    var amount = Number(candidate.amount);
+    return Number.isFinite(amount) && amount > 0 && (!lookup.maxPrice || amount <= lookup.maxPrice);
+  });
+  if (!title || !money) return null;
+  var priceAmount = Number(money.amount);
+  var priceDisplay = firstValue(money.displayAmount);
   return {
-    requestId: requestId,
-    asin: String(item.asin).slice(0, 20),
+    requestId: lookup.id,
+    asin: asin,
     title: title.slice(0, 240),
     detailPageURL: item.detailPageURL,
     imageUrl: image && image.url ? safeAmazonImageUrl(image.url) : '',
@@ -128,13 +149,14 @@ function normaliseItem(item, requestId, marketplace, partnerTag) {
   };
 }
 
-async function fetchToken(clientId, clientSecret, version) {
+async function fetchToken(clientId, clientSecret, version, signal) {
   var endpoint = tokenEndpointFor(version);
   var cacheKey = clientId + '|' + endpoint;
   var cached = tokenCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() + 60000) return cached.accessToken;
   var response = await fetch(endpoint, {
     method: 'POST',
+    signal: signal,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       grant_type: 'client_credentials',
@@ -164,15 +186,36 @@ function apiErrorCode(payload, fallback) {
   return String(first.code || first.reason || fallback || 'amazon_api_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60) || 'amazon_api_error';
 }
 
-async function searchItems(token, request, country, partnerTag) {
+async function waitForSearchSlot(signal) {
+  signal.throwIfAborted();
+  var now = Date.now();
+  var delay = Math.max(0, nextSearchAt - now);
+  if (delay > 2 * SEARCH_INTERVAL_MS) {
+    var busy = new Error('amazon_search_busy');
+    busy.status = 429;
+    throw busy;
+  }
+  nextSearchAt = now + delay + SEARCH_INTERVAL_MS;
+  if (delay) await new Promise(function (resolve) { setTimeout(resolve, delay); });
+  signal.throwIfAborted();
+}
+
+function followingPage(page, rawCount, totalCount) {
+  if (!rawCount || page >= MAX_SEARCH_PAGE) return 1;
+  var total = Number(totalCount);
+  if (Number.isFinite(total) && total > 0) return total > page * ITEMS_PER_SEARCH ? page + 1 : 1;
+  return rawCount >= ITEMS_PER_SEARCH ? page + 1 : 1;
+}
+
+async function searchItems(token, lookup, country, partnerTag, page, signal) {
   var marketplace = MARKETPLACES[country];
   var payload = {
-    keywords: request.query,
+    keywords: lookup.query,
     searchIndex: 'All',
     partnerTag: partnerTag,
     marketplace: marketplace.domain,
-    itemCount: 3,
-    itemPage: 1,
+    itemCount: ITEMS_PER_SEARCH,
+    itemPage: page,
     condition: 'New',
     availability: 'Available',
     sortBy: 'Relevance',
@@ -183,9 +226,11 @@ async function searchItems(token, request, country, partnerTag) {
       'offersV2.listings.availability'
     ]
   };
-  if (request.maxPrice) payload.maxPrice = request.maxPrice * 100;
+  if (lookup.maxPrice) payload.maxPrice = lookup.maxPrice * 100;
+  await waitForSearchSlot(signal);
   var response = await fetch(AMAZON_API_URL, {
     method: 'POST',
+    signal: signal,
     headers: {
       authorization: 'Bearer ' + token,
       'content-type': 'application/json',
@@ -201,10 +246,11 @@ async function searchItems(token, request, country, partnerTag) {
     apiFailure.code = apiFailureCode;
     throw apiFailure;
   }
-  var items = result.searchResult && Array.isArray(result.searchResult.items) ? result.searchResult.items : [];
+  var searchResult = result.searchResult || {};
+  var items = Array.isArray(searchResult.items) ? searchResult.items : [];
   return {
-    rawCount: items.length,
-    products: items.map(function (item) { return normaliseItem(item, request.id, marketplace, partnerTag); }).filter(Boolean)
+    nextPage: followingPage(page, items.length, searchResult.totalResultCount),
+    products: items.map(function (item) { return normaliseItem(item, lookup, marketplace, partnerTag); }).filter(Boolean)
   };
 }
 
@@ -226,57 +272,81 @@ function allowRequest(ip) {
   return true;
 }
 
+function accessDenied(error) {
+  return error && (error.status === 401 || error.status === 403 || error.code === 'AssociateNotEligible' || error.code === 'AccessDeniedException');
+}
+
+function unavailable(error, status) {
+  return json({ ok: false, error: error, fallback: 'search', products: [] }, status);
+}
+
 export default async function handler(request, context) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
-  if (!allowRequest((context && context.ip) || 'anonymous')) return json({ ok: false, error: 'rate_limited' }, 429);
+  if (!allowRequest((context && context.ip) || 'anonymous')) return unavailable('rate_limited', 429);
 
   var clientId = envValue('AMAZON_CREATORS_CLIENT_ID');
   var clientSecret = envValue('AMAZON_CREATORS_CLIENT_SECRET');
   var version = envValue('AMAZON_CREATORS_VERSION') || '3.2';
-  if (!clientId || !clientSecret) return json({ ok: false, error: 'amazon_not_configured' }, 503);
+  if (!clientId || !clientSecret) return unavailable('amazon_not_configured', 503);
 
   var body = await request.json().catch(function () { return null; });
   var country = normaliseCountry(body && body.country);
   var partnerTag = partnerTagFor(country);
   var queries = normaliseQueries(body && body.queries);
-  if (!partnerTag) return json({ ok: false, error: 'marketplace_not_configured' }, 503);
+  if (!partnerTag) return unavailable('marketplace_not_configured', 503);
   if (!queries.length) return json({ ok: false, error: 'invalid_queries' }, 400);
+  if ((accessPausedUntil.get(country) || 0) > Date.now()) return unavailable('amazon_api_ineligible', 503);
 
+  var exclusions = Array.isArray(body.excludeAsins) ? body.excludeAsins : [];
+  var seen = new Set(exclusions.slice(-120).map(normaliseAsin).filter(Boolean));
+  var products = [];
+  var pages = [];
+  var failures = 0;
+  var followups = MAX_FOLLOWUPS;
+  var signal = AbortSignal.any([request.signal, AbortSignal.timeout(14000)]);
   try {
-    var token = await fetchToken(clientId, clientSecret, version);
-    var products = [];
-    var failures = 0;
-    var ineligible = false;
-    for (var index = 0; index < queries.length; index += 1) {
+    var token = await fetchToken(clientId, clientSecret, version, signal);
+    for (var lookup of queries) {
+      if (signal.aborted) break;
       try {
-        var matches = await searchItems(token, queries[index], country, partnerTag);
-        var product = matches.products[0];
-        if (product && !products.some(function (item) { return item.asin === product.asin; })) products.push(product);
+        var matches = await searchItems(token, lookup, country, partnerTag, lookup.page, signal);
+        var product = matches.products.find(function (item) { return !seen.has(item.asin); });
+        if (!product && matches.nextPage !== lookup.page && followups > 0) {
+          followups -= 1;
+          matches = await searchItems(token, lookup, country, partnerTag, matches.nextPage, signal);
+          product = matches.products.find(function (item) { return !seen.has(item.asin); });
+        }
+        pages.push({ requestId: lookup.id, nextPage: matches.nextPage });
+        if (product) {
+          seen.add(product.asin);
+          products.push(product);
+        }
       } catch (error) {
         failures += 1;
-        if (error && (error.status === 401 || error.status === 403 || error.code === 'AssociateNotEligible' || error.code === 'AccessDeniedException')) {
-          ineligible = true;
-          break;
-        }
+        if (accessDenied(error) || (error && error.status === 429) || signal.aborted) throw error;
       }
     }
-    if (ineligible) return json({ ok: false, error: 'amazon_api_ineligible', fallback: 'search', products: [] }, 503);
-    if (!products.length) return json({ ok: false, error: failures === queries.length ? 'amazon_no_products' : 'amazon_partial_failure', products: [] }, 502);
-    return json({
-      ok: true,
-      source: 'amazon-creators-api',
-      country: country,
-      products: products,
-      failedQueries: failures,
-      refreshedAt: new Date().toISOString()
-    });
   } catch (error) {
-    if (error && (error.status === 401 || error.status === 403 || error.code === 'AssociateNotEligible' || error.code === 'AccessDeniedException')) {
-      return json({ ok: false, error: 'amazon_api_ineligible', fallback: 'search', products: [] }, 503);
+    if (accessDenied(error)) {
+      accessPausedUntil.set(country, Date.now() + ACCESS_RETRY_MS);
+      tokenCache.delete(clientId + '|' + tokenEndpointFor(version));
+      if (!pages.length) return unavailable('amazon_api_ineligible', 503);
+    } else if (!pages.length && error && error.status === 429) {
+      return unavailable('amazon_rate_limited', 429);
     }
-    return json({ ok: false, error: 'amazon_api_unavailable' }, 502);
   }
+  if (!pages.length) return unavailable('amazon_api_unavailable', 502);
+  return json({
+    ok: true,
+    source: 'amazon-creators-api',
+    country: country,
+    products: products,
+    pages: pages,
+    failedQueries: failures,
+    fallback: products.length < queries.length ? 'search' : undefined,
+    refreshedAt: new Date().toISOString()
+  });
 }
 
 export const config = {

@@ -2,8 +2,77 @@
 
 /* Lazy-loaded editorial catalog. The app owns ranking; this file owns data. */
 (function (root) {
+  // These are search intents. Amazon supplies the offers for each query.
+  var kids = [
+    { id: 'board-book', title: 'Cuento ilustrado de cartón', category: 'lectura', interest: 'books', price: 9, query: 'cuento ilustrado cartón primeras historias infantil', reason: 'Una historia corta que podéis volver a leer juntos.' },
+    { id: 'look-and-find', title: 'Libro de buscar y encontrar', category: 'lectura', interest: 'books', price: 8, query: 'libro busca y encuentra infantil ilustrado', reason: 'Invita a mirar con calma y descubrir un detalle distinto cada vez.' },
+    { id: 'sticker-scenes', title: 'Escenarios de pegatinas reutilizables', category: 'creatividad', interest: 'creative', price: 8, query: 'libro escenarios pegatinas reposicionables infantil', reason: 'Permite inventar escenas y volver a empezar tantas veces como quiera.' },
+    { id: 'jumbo-crayons', title: 'Ceras gruesas para dibujar', category: 'creatividad', interest: 'creative', price: 7, query: 'ceras gruesas lavables infantiles agarre triangular', reason: 'Un comienzo sencillo para dibujar y mezclar colores.' },
+    { id: 'picture-memory', title: 'Cartas de memoria visual', category: 'juegos', interest: 'gaming', price: 9, query: 'cartas parejas memoria animales niños ilustradas', reason: 'Una partida corta que se puede ajustar usando más o menos cartas.' },
+    { id: 'fabric-puppet', title: 'Marioneta de tela para inventar historias', category: 'juegos', interest: 'creative', price: 9, query: 'marioneta mano tela animales infantil', reason: 'El regalo empieza con un personaje y cualquier rincón hace de escenario.' },
+    { id: 'big-piece-puzzle', title: 'Puzle de piezas grandes', category: 'juegos', interest: 'gaming', price: 9, query: 'puzle encajable infantil piezas grandes madera', reason: 'Las piezas grandes facilitan jugar en compañía y ver avanzar la imagen.' },
+    { id: 'drawing-prompts', title: 'Bloc de retos de dibujo', category: 'creatividad', interest: 'creative', price: 8, query: 'bloc retos dibujo infantil completar dibujos', reason: 'Da un punto de partida para dibujar en los ratos en que no se le ocurre qué hacer.' },
+    { id: 'folding-paper', title: 'Papel para hacer animales de origami', category: 'creatividad', interest: 'creative', price: 8, query: 'origami animales fácil niños papel instrucciones', reason: 'Cada hoja se convierte en algo distinto y funciona bien con ayuda al empezar.' },
+    { id: 'riddle-book', title: 'Cuaderno de acertijos ilustrados', category: 'lectura', interest: 'books', price: 8, query: 'cuaderno adivinanzas acertijos ilustrados niños', reason: 'Se presta a leer una pregunta en voz alta y buscar la respuesta juntos.' },
+    { id: 'water-paint', title: 'Láminas para pintar con agua', category: 'creatividad', interest: 'creative', price: 9, query: 'libro mágico pintar con agua reutilizable infantil', reason: 'El color aparece al mojar el papel y algunos modelos permiten repetir.' },
+    { id: 'foam-ball', title: 'Pelota blanda de espuma', category: 'deporte', interest: 'sport', price: 8, query: 'pelota espuma blanda infantil interior', reason: 'Sirve para inventar juegos sencillos en casa si hay espacio suficiente.' },
+    { id: 'illustrated-domino', title: 'Dominó de dibujos', category: 'juegos', interest: 'gaming', price: 9, query: 'dominó infantil ilustrado animales fichas grandes', reason: 'Asociar imágenes permite incorporarse a la partida sin saber leer.' },
+    { id: 'bubble-wand', title: 'Varita para hacer pompas', category: 'juegos', interest: 'sport', price: 6, query: 'pompas jabón varita burbujas infantil recargable', reason: 'Una actividad para estrenar al aire libre.' },
+    { id: 'travel-doodle', title: 'Pizarra de dibujo para viaje', category: 'creatividad', interest: 'travel', price: 10, query: 'pizarra magnética dibujo infantil tamaño viaje', reason: 'Sirve para dibujar, borrar y empezar de nuevo en el trayecto.' },
+    { id: 'outdoor-chalk', title: 'Tizas de colores para exterior', category: 'creatividad', interest: 'creative', price: 7, query: 'tizas gruesas lavables exterior infantil colores', reason: 'Un patio autorizado se convierte en un lienzo para juegos y dibujos.' }
+  ];
+  var smallGifts = [
+    { id: 'phone-stand', title: 'Soporte plegable para el móvil', category: 'escritorio', interest: 'tech', price: 8, query: 'soporte teléfono plegable antideslizante escritorio', reason: 'Se puede usar en el escritorio o la cocina sin conocer el modelo de móvil.' },
+    { id: 'magnetic-bookmarks', title: 'Marcapáginas magnéticos', category: 'lectura', interest: 'books', price: 6, query: 'marcapáginas magnéticos ilustrados libros', reason: 'Un detalle pequeño para quien alterna varias lecturas.' },
+    { id: 'reading-clip', title: 'Luz con pinza para leer', category: 'lectura', interest: 'books', price: 9, query: 'luz lectura pinza recargable libro', reason: 'Facilita leer en rincones que no tienen lámpara cerca.' },
+    { id: 'drinking-chocolate', title: 'Chocolate para una merienda de invierno', category: 'sabores', interest: 'food', price: 9, query: 'chocolate a la taza tableta cacao merienda', reason: 'Crea un momento para compartir y puede adaptarse a sus ingredientes preferidos.' },
+    { id: 'puzzle-pocket', title: 'Cuaderno de pasatiempos de bolsillo', category: 'papeleria', interest: 'books', price: 7, query: 'cuaderno pasatiempos lógica tamaño bolsillo', reason: 'Cabe en una mochila y se puede usar en ratos cortos.' },
+    { id: 'tea-tasting', title: 'Surtido de infusiones', category: 'sabores', interest: 'food', price: 10, query: 'surtido infusiones varios sabores bolsitas', reason: 'Varias mezclas dejan margen cuando conoces poco sus gustos.' },
+    { id: 'pocket-card-game', title: 'Juego de cartas de partida corta', category: 'juegos', interest: 'gaming', price: 10, query: 'juego cartas bolsillo familiar partidas cortas español', reason: 'Se puede estrenar en la misma reunión. Comprueba el número de jugadores.' },
+    { id: 'winter-cookie-cutters', title: 'Cortadores para galletas de invierno', category: 'cocina', interest: 'food', price: 9, query: 'cortadores galletas copos estrellas acero invierno', reason: 'Funciona como complemento si la persona ya disfruta horneando.' },
+    { id: 'indoor-herbs', title: 'Semillas de hierbas para la cocina', category: 'hogar', interest: 'home', price: 9, query: 'semillas plantas aromáticas cocina albahaca perejil', reason: 'Es pequeño y práctico para quien tiene un alféizar con suficiente luz.' },
+    { id: 'flat-reusable-bag', title: 'Bolsa de tela que se pliega', category: 'viajes', interest: 'travel', price: 8, query: 'bolsa compra plegable compacta reutilizable', reason: 'Cabe en el bolsillo de la mochila y evita acertar con talla o modelo.' }
+  ];
+  var sharedGifts = [
+    { id: 'family-detective', title: 'Juego de pistas para resolver en familia', category: 'juegos', interest: 'gaming', price: 24, query: 'juego cooperativo detective familiar pistas español', reason: 'Da un papel a cada persona. Comprueba edad mínima, idioma y duración.' },
+    { id: 'cookie-afternoon', title: 'Una tarde para decorar galletas', category: 'cocina', interest: 'food', price: 18, query: 'kit repostería galletas moldes mangas decoración', reason: 'Regala una actividad concreta. Revisa qué ingredientes y utensilios incluye.' },
+    { id: 'shadow-stories', title: 'Teatro de sombras para montar en casa', category: 'creatividad', interest: 'creative', price: 22, query: 'teatro sombras infantil linterna siluetas cuentos kit', reason: 'Sirve para preparar una historia y representarla juntos.' },
+    { id: 'family-photo-calendar', title: 'Calendario para montar con fotos familiares', category: 'momentos', interest: 'creative', price: 17, query: 'calendario sobremesa fotos personalizado 12 meses', reason: 'Puedes usar fotos que ya tenéis. Comprueba el tamaño y el tiempo de personalización.' }
+  ];
+
+  function holidayIdeas(ideas, ages, relations, occasions, style, icon) {
+    return ideas.map(function (idea) {
+      return {
+        id: 'holiday-' + idea.id,
+        title: idea.title,
+        category: idea.category,
+        icon: icon,
+        price: idea.price,
+        interests: [idea.interest],
+        styles: style,
+        relations: relations,
+        ages: ages,
+        occasions: occasions,
+        amazonQuery: idea.query,
+        tags: idea.price <= 10 ? ['detalle pequeño'] : ['para compartir'],
+        reason: idea.reason,
+        editorialScore: 4,
+        seasonalOnly: true
+      };
+    });
+  }
+
+  var allHolidays = ['christmas', 'reyes', 'secret-santa'];
+  var adults = ['teen', 'young-adult', 'adult', 'midlife', '50plus'];
+  var allRelations = ['partner', 'parent', 'sibling', 'friend', 'child', 'coworker', 'other'];
+  var kidsRelations = ['sibling', 'friend', 'child', 'other'];
+  var seasonalGifts = holidayIdeas(kids, ['child'], kidsRelations, allHolidays, ['fun', 'original'], '✨')
+    .concat(holidayIdeas(smallGifts, adults, allRelations, allHolidays, ['useful', 'original'], '🎁'))
+    .concat(holidayIdeas(sharedGifts, ['child'].concat(adults), allRelations, ['christmas', 'reyes'], ['fun', 'emotional'], '🎲'));
+
   root.RegalazoCatalog = Object.freeze({
     gifts: [
+  ...seasonalGifts,
   { id: 'mini-photo-printer', title: 'Mini impresora de recuerdos', category: 'momentos', categoryLabel: 'Momentos', icon: '📸', price: 55, interests: ['tech', 'travel', 'creative'], styles: ['emotional', 'original'], relations: ['partner', 'friend', 'sibling'], ages: ['young-adult', 'adult', 'midlife'], occasions: ['birthday', 'anniversary', 'justbecause'], amazonQuery: 'mini impresora fotos portátil regalo', tags: ['emocional', 'sorpresa'], reason: 'Convierte fotos que viven en el móvil en recuerdos que sí se tocan.', editorialScore: 5 },
   { id: 'coffee-kit', title: 'Ritual de café de especialidad', category: 'sabores', categoryLabel: 'Sabores', icon: '☕', price: 32, interests: ['food', 'home'], styles: ['useful', 'premium'], relations: ['partner', 'parent', 'friend', 'coworker', 'sibling'], ages: ['adult', 'midlife', '50plus'], occasions: ['birthday', 'thankyou', 'christmas', 'justbecause'], amazonQuery: 'kit café especialidad regalo', tags: ['acogedor', 'práctico'], reason: 'Un pequeño ritual diario se siente más personal que otro objeto olvidado.', editorialScore: 5 },
   { id: 'tea-ritual', title: 'Set para una pausa de té', category: 'sabores', categoryLabel: 'Sabores', icon: '🫖', price: 28, interests: ['food', 'home'], styles: ['emotional', 'useful', 'premium'], relations: ['parent', 'friend', 'partner', 'coworker'], ages: ['adult', 'midlife', '50plus'], occasions: ['birthday', 'thankyou', 'christmas', 'justbecause'], amazonQuery: 'set té regalo infusor taza', tags: ['pausa', 'clásico'], reason: 'Tiene ese equilibrio entre detalle bonito y algo que se usa muchas veces.', editorialScore: 4 },

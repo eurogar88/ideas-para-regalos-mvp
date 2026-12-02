@@ -9,6 +9,17 @@ async function main() {
   const originalNetlify = globalThis.Netlify;
   const calls = [];
   let canSearch = true;
+  let search = () => ({ items: [item('B000UNIT01', 19.99)] });
+
+  function item(asin, price, tag = 'unit-21') {
+    return {
+      asin,
+      detailPageURL: 'https://www.amazon.es/dp/' + asin + '?tag=' + tag,
+      images: { primary: { medium: { url: 'https://m.media-amazon.com/images/I/unit.jpg', width: 600, height: 600 } } },
+      itemInfo: { title: { displayValue: 'Producto unitario de prueba' } },
+      offersV2: { listings: [{ price: { money: { amount: price, currency: 'EUR', displayAmount: price === 19.99 ? '19,99 €' : price + ' €' } } }] }
+    };
+  }
   const env = {
     AMAZON_CREATORS_CLIENT_ID: 'unit-client',
     AMAZON_CREATORS_CLIENT_SECRET: 'unit-secret',
@@ -25,17 +36,7 @@ async function main() {
     if (!canSearch) {
       return Response.json({ errors: [{ code: 'AssociateNotEligible' }] }, { status: 403 });
     }
-    return new Response(JSON.stringify({
-      searchResult: {
-        items: [{
-          asin: 'B000UNIT01',
-          detailPageURL: 'https://www.amazon.es/dp/B000UNIT01?tag=unit-21',
-          images: { primary: { medium: { url: 'https://m.media-amazon.com/images/I/unit.jpg', width: 600, height: 600 } } },
-          itemInfo: { title: { displayValue: 'Producto unitario de prueba' } },
-          offersV2: { listings: [{ price: { money: { amount: 19.99, currency: 'EUR', displayAmount: '19,99 €' } } }] }
-        }]
-      }
-    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    return Response.json({ searchResult: search(JSON.parse(options.body)) });
   };
 
   try {
@@ -64,7 +65,44 @@ async function main() {
     assert.equal(requestPayload.marketplace, 'www.amazon.es');
     assert.equal(requestPayload.maxPrice, 4000);
 
+    search = function ({ keywords, itemPage }) {
+      if (keywords === 'cafetera portátil') {
+        return { totalResultCount: 19, items: [item('B000UNIT01', 9), item('B000OVER01', 15.01), item('B000LINK01', 7, 'wrong-tag'), item('B000NEXT01', 14)] };
+      }
+      if (itemPage === 1) return { totalResultCount: 20, items: [item('B000NEXT01', 13)] };
+      return { totalResultCount: 20, items: [item('B000NEXT02', 12)] };
+    };
+    const rotated = await module.default(new Request('https://regalazo.xyz/api/amazon-products', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        country: 'ES',
+        excludeAsins: ['b000unit01'],
+        queries: [
+          { id: 'gift-1', query: 'cafetera portátil', maxPrice: 15 },
+          { id: 'gift-2', query: 'taza térmica', maxPrice: 15 }
+        ]
+      })
+    }), { ip: 'unit-rotation' });
+    assert.equal(rotated.status, 200);
+    const rotation = await rotated.json();
+    assert.deepEqual(rotation.products.map((product) => product.asin), ['B000NEXT01', 'B000NEXT02']);
+    assert.deepEqual(rotation.pages, [{ requestId: 'gift-1', nextPage: 2 }, { requestId: 'gift-2', nextPage: 1 }]);
+    assert.deepEqual(calls.slice(2).map((call) => JSON.parse(call.options.body).itemPage), [1, 1, 2]);
+    assert.ok(calls.slice(2).every((call) => JSON.parse(call.options.body).itemCount === 10));
+
+    search = () => ({ items: [item('B000UNIT01', 5)], totalResultCount: 1 });
+    const exhausted = await module.default(new Request('https://regalazo.xyz/api/amazon-products', {
+      method: 'POST',
+      body: JSON.stringify({ country: 'ES', queries: [{ id: 'gift-1', query: 'un detalle', maxPrice: 10 }], excludeAsins: ['B000UNIT01'] })
+    }), { ip: 'unit-exhaustion' });
+    assert.equal(exhausted.status, 200);
+    const empty = await exhausted.json();
+    assert.deepEqual(empty.products, []);
+    assert.equal(empty.fallback, 'search');
+
     canSearch = false;
+    const countBeforeDenial = calls.length;
     const unavailable = await module.default(new Request('https://regalazo.xyz/api/amazon-products', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -78,9 +116,24 @@ async function main() {
     }), { ip: 'unit-ineligible' });
     assert.equal(unavailable.status, 503);
     assert.deepEqual(await unavailable.json(), { ok: false, error: 'amazon_api_ineligible', fallback: 'search', products: [] });
-    assert.equal(calls.length, 3, 'an access denial should stop subsequent product lookups');
+    assert.equal(calls.length, countBeforeDenial + 1, 'an access denial should stop subsequent product lookups');
 
-    console.log('PASS: Amazon product function method, auth, marketplace, price, image, URL validation and access-denied fallback');
+    const retryLookup = () => module.default(new Request('https://regalazo.xyz/api/amazon-products', {
+      method: 'POST',
+      body: JSON.stringify({ country: 'ES', queries: [{ id: 'gift-1', query: 'un detalle', maxPrice: 10 }] })
+    }), { ip: 'unit-recover' });
+    assert.equal((await retryLookup()).status, 503);
+    assert.equal(calls.length, countBeforeDenial + 1, 'the temporary denial backoff avoids repeated Amazon calls');
+    const now = Date.now;
+    try {
+      Date.now = () => now() + 181000;
+      canSearch = true;
+      assert.equal((await retryLookup()).status, 200, 'the gateway retries after the backoff');
+    } finally {
+      Date.now = now;
+    }
+
+    console.log('PASS: live catalog paging, distinct ASINs, hard price cap, safe affiliate URLs, exhausted or denied fallback and recovery');
   } finally {
     globalThis.fetch = originalFetch;
     globalThis.Netlify = originalNetlify;

@@ -586,6 +586,10 @@ a { color: inherit; }
 
 .localized-language-links a[aria-current="page"],
 .localized-language-links a:hover { color: var(--coral-dark); border-color: rgba(228, 108, 87, 0.35); }
+.occasion-shortcuts { justify-content: flex-start; gap: 7px; max-width: 100%; margin-top: 15px; }
+.occasion-shortcuts a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px; font-size: 0.8rem; }
+.seasonal-guide-links { color: var(--muted); line-height: 1.65; }
+.seasonal-guide-links a { color: var(--coral-dark); text-underline-offset: 3px; }
 .breadcrumbs a { color: var(--coral-dark); font-weight: 750; text-decoration: none; }
 .breadcrumbs a:hover { text-decoration: underline; }
 

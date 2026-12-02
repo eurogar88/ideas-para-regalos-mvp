@@ -73,7 +73,7 @@ const setup = [
   source.slice(shareStart, shareEnd),
   source.slice(shareReadStart, replacementStart),
   source.slice(replacementStart, replacementEnd),
-  'globalThis.__api = { GIFT_CATALOG, GIFT_RECIPES, state, currentRecommendations, rankGifts, rememberRecommendations, eligibleCatalogFor, giftClusterKey, buildShareUrl, buildAmazonUrl, readSharedAnswers, readSharedRecommendations, readSharedVariant, baseIdForRecommendationId, isGiftAgeCompatible, isGiftContextCompatible, findReplacementGift, compositionCount };'
+  'globalThis.__api = { GIFT_CATALOG, GIFT_RECIPES, state, currentRecommendations, rankGifts, rememberRecommendations, eligibleCatalogFor, giftClusterKey, buildShareUrl, buildAmazonUrl, readSharedAnswers, readSharedRecommendations, readSharedVariant, baseIdForRecommendationId, isGiftAgeCompatible, isGiftContextCompatible, findReplacementGift, compositionCount, budgetFor, seasonalShortcutOccasions, readOccasionShortcut };'
 ].join('\n');
 
 vm.runInNewContext(catalogSource, context, { filename: 'catalog.js' });
@@ -110,8 +110,10 @@ function answers(overrides = {}) {
 function resetProfile() {
   storage.clear();
   api.state.lastRecommendationIds = [];
+  api.state.lastRecommendationQueries = [];
   api.state.dismissedBaseIds = [];
   api.state.recommendationMode = 'fit';
+  api.state.holidayRefresh = false;
 }
 
 function baseIds(gifts) {
@@ -191,5 +193,40 @@ api.state.dismissedBaseIds = [api.baseIdForRecommendationId(replacementOriginal[
 const replacement = api.findReplacementGift(replacementOriginal[0].id);
 assert.ok(replacement, 'a dismissed idea should have an individual replacement');
 assert.ok(!replacementOriginal.some((gift) => api.baseIdForRecommendationId(gift.id) === api.baseIdForRecommendationId(replacement.id)), 'replacement should not duplicate a visible card');
+
+assert.deepEqual(Array.from(api.seasonalShortcutOccasions(new Date(2028, 11, 3))), ['christmas', 'reyes', 'secret-santa']);
+assert.deepEqual(Array.from(api.seasonalShortcutOccasions(new Date(2029, 0, 6))), ['reyes']);
+assert.equal(api.seasonalShortcutOccasions(new Date(2029, 0, 7)).length, 0);
+assert.equal(api.readOccasionShortcut('?occasion=reyes'), 'reyes');
+assert.equal(api.readOccasionShortcut('?occasion=some-other-value'), '');
+assert.equal(api.rankGifts(answers(), 44).some((gift) => gift.seasonalOnly), false);
+
+for (const holiday of [
+  answers({ occasion: 'christmas', relation: 'parent', age: '50plus', budget: 'under20' }),
+  answers({ occasion: 'reyes', relation: 'child', age: 'child', budget: 'upto10', interests: ['gaming'] }),
+  answers({ occasion: 'secret-santa', relation: 'coworker', age: 'unknown', budget: 'upto15' })
+]) {
+  resetProfile();
+  const first = api.rankGifts(holiday, 445);
+  api.rememberRecommendations(holiday, first);
+  api.state.lastRecommendationIds = first.map((gift) => gift.id);
+  api.state.lastRecommendationQueries = first.map((gift) => gift.amazonQuery.toLowerCase());
+  api.state.holidayRefresh = true;
+  const second = api.rankGifts(holiday, 446);
+  const cap = api.budgetFor(holiday.budget).max;
+  assert.equal(first.length, 10, holiday.occasion);
+  assert.equal(second.length, 10, holiday.occasion);
+  assert.equal(second.some((gift) => baseIds(first).includes(gift.baseId)), false, holiday.occasion + ' repeated a gift on refresh');
+  for (const gift of [...first, ...second]) {
+    assert.ok(gift.price <= cap, holiday.occasion + ' exceeded its cap');
+    assert.ok(api.isGiftAgeCompatible(gift, holiday), holiday.occasion + ' age filter');
+    assert.doesNotMatch(gift.amazonQuery, /regalo regalo|cumpleaños|bien elegido/i);
+    const url = new URL(api.buildAmazonUrl(gift, holiday));
+    assert.equal(url.pathname, '/s');
+    assert.equal(url.searchParams.get('tag'), 'lamamihacker-21');
+    assert.equal(url.searchParams.get('high-price'), String(cap));
+  }
+  assert.equal(new Set([...first, ...second].map((gift) => gift.amazonQuery.toLowerCase())).size, 20, holiday.occasion + ' reused a search');
+}
 
 console.log(`PASS: ${api.GIFT_CATALOG.length} base ideas, ${api.GIFT_RECIPES.length} angles, ${api.compositionCount()} compositions, age/budget/refresh/share checks`);

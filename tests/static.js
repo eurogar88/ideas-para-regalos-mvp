@@ -15,7 +15,7 @@ function filesUnder(directory) {
 }
 
 const htmlFiles = filesUnder(root).filter((file) => path.basename(file) === 'index.html');
-assert.equal(htmlFiles.length, 33, `expected 33 public index pages, got ${htmlFiles.length}`);
+assert.equal(htmlFiles.length, 36, `expected 36 public index pages, got ${htmlFiles.length}`);
 
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
@@ -23,7 +23,7 @@ for (const file of htmlFiles) {
   assert.match(html, /<html\s+lang="[a-z]{2}"/, `${relative} is missing a valid language`);
   assert.match(html, /\/theme\.js\?v=theme-1/, `${relative} is missing the theme runtime`);
   assert.match(html, /\/analytics\.js\?v=analytics-8/, `${relative} is missing current shared analytics`);
-  assert.match(html, /styles\.css\?v=growth-ui-20/, `${relative} points to an old stylesheet`);
+  assert.match(html, /styles\.css\?v=growth-ui-21/, `${relative} points to an old stylesheet`);
   assert.doesNotMatch(html, /Tu elección|Yo elegiría|Compartir el reto|Compartir reto|radar/i, `${relative} contains retired product copy`);
   const structuredData = [...html.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
   for (const match of structuredData) {
@@ -42,6 +42,18 @@ for (const language of ['en', 'de', 'fr', 'it']) {
 }
 
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+for (const [slug, occasion] of [
+  ['regalos-de-navidad', 'christmas'],
+  ['regalos-de-reyes', 'reyes'],
+  ['regalos-para-amigo-invisible', 'secret-santa']
+]) {
+  const canonical = 'https://regalazo.xyz/' + slug + '/';
+  const page = fs.readFileSync(path.join(root, slug, 'index.html'), 'utf8');
+  assert.ok(page.includes('rel="canonical" href="' + canonical + '"'));
+  assert.ok(page.includes('href="/?occasion=' + occasion + '#selector"'));
+  assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'));
+  assert.ok(rootHtml.includes('href="/' + slug + '/"'));
+}
 for (const url of ['/', '/en/', '/de/', '/fr/', '/it/', '/como-funciona/']) {
   assert.match(sitemap, new RegExp(`https://regalazo\\.xyz${url.replaceAll('/', '\\/')}`), `sitemap is missing ${url}`);
 }
@@ -70,11 +82,11 @@ for (const image of ['icon.svg', 'og-image.svg']) {
 }
 
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-assert.match(serviceWorker, /regalazo-shell-growth-v17/);
+assert.match(serviceWorker, /regalazo-shell-growth-v18/);
 assert.match(serviceWorker, /event\.request\.mode === 'navigate'/);
 assert.match(serviceWorker, /fetch\(event\.request\)/);
-assert.match(serviceWorker, /styles\.css\?v=growth-ui-20/);
-assert.match(serviceWorker, /app\.js\?v=growth-engine-23/);
+assert.match(serviceWorker, /styles\.css\?v=growth-ui-21/);
+assert.match(serviceWorker, /app\.js\?v=growth-engine-24/);
 assert.match(serviceWorker, /analytics\.js\?v=analytics-8/);
 
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');

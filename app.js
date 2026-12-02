@@ -11,9 +11,9 @@ var APP_CONFIG = Object.freeze({
   installPromptEnabled: true,
   installPromptDelayMs: 5200,
   discoveryRotationDays: 7,
-  catalogBaseCount: 360,
-  knownCompositionCount: 6375,
-  catalogScript: '/catalog.js?v=catalog-1'
+  catalogBaseCount: 390,
+  knownCompositionCount: 6904,
+  catalogScript: '/catalog.js?v=catalog-2'
 });
 
 var QUESTIONS = [
@@ -71,6 +71,7 @@ var QUESTIONS = [
       { value: 'birthday', label: 'Cumpleaños', icon: '🎂' },
       { value: 'anniversary', label: 'Aniversario', icon: '💌' },
       { value: 'christmas', label: 'Navidad', icon: '🎄' },
+      { value: 'reyes', label: 'Reyes', icon: '👑' },
       { value: 'secret-santa', label: 'Amigo invisible', icon: '🎲' },
       { value: 'thankyou', label: 'Agradecimiento', icon: '🙏' },
       { value: 'justbecause', label: 'Porque sí', icon: '🌈' },
@@ -83,6 +84,8 @@ var QUESTIONS = [
     title: '¿Cuánto quieres gastar?',
     subtitle: 'Tomamos el máximo como guía, no como una obligación.',
     options: [
+      { value: 'upto10', label: 'Hasta 10 €', icon: '🪙', max: 10 },
+      { value: 'upto15', label: 'Hasta 15 €', icon: '🪙', max: 15 },
       { value: 'under20', label: 'Menos de 20 €', icon: '🪙', max: 20 },
       { value: '20to40', label: '20–40 €', icon: '💶', max: 40 },
       { value: '40to75', label: '40–75 €', icon: '💳', max: 75 },
@@ -258,6 +261,21 @@ var LANGUAGE_COPY = {
     footer: ['Regalazo è un progetto indipendente. Prezzi e disponibilità possono cambiare.', 'In qualità di Associato Amazon, posso ricevere compensi sugli acquisti idonei.']
   }
 };
+
+var OCCASION_SHORTCUT_COPY = {
+  es: { label: 'Busca por ocasión', reyes: 'Reyes', budget: 'Hasta {max} €' },
+  en: { label: 'Find a gift by occasion', reyes: 'Three Kings Day', budget: 'Up to €{max}' },
+  de: { label: 'Geschenke nach Anlass finden', reyes: 'Dreikönigstag', budget: 'Bis {max} €' },
+  fr: { label: 'Trouver un cadeau par occasion', reyes: 'Épiphanie', budget: 'Jusqu’à {max} €' },
+  it: { label: 'Trova un regalo per occasione', reyes: 'Epifania', budget: 'Fino a {max} €' }
+};
+Object.keys(OCCASION_SHORTCUT_COPY).forEach(function (language) {
+  var copy = OCCASION_SHORTCUT_COPY[language];
+  var questions = LANGUAGE_COPY[language].questions;
+  questions.occasion.options.reyes = makeOptionCopy(copy.reyes);
+  questions.budget.options.upto10 = makeOptionCopy(interpolate(copy.budget, { max: 10 }));
+  questions.budget.options.upto15 = makeOptionCopy(interpolate(copy.budget, { max: 15 }));
+});
 
 var ANALYTICS_CONFIG = Object.freeze({
   provider: 'mixpanel',
@@ -619,6 +637,21 @@ function renderCampaignContext() {
   note.hidden = false;
 }
 
+function renderOccasionShortcuts() {
+  var shortcuts = document.getElementById('occasion-shortcuts');
+  if (!shortcuts) return;
+  var active = seasonalShortcutOccasions(new Date());
+  shortcuts.hidden = !active.length;
+  shortcuts.setAttribute('aria-label', OCCASION_SHORTCUT_COPY[state.language].label);
+  shortcuts.querySelectorAll('[data-occasion]').forEach(function (link) {
+    var occasion = link.dataset.occasion;
+    link.hidden = active.indexOf(occasion) === -1;
+    link.setAttribute('aria-current', state.answers.occasion === occasion ? 'page' : 'false');
+    var label = link.querySelector('[data-occasion-label]');
+    if (label) label.textContent = getLabel('occasion', occasion);
+  });
+}
+
 function purchaseCategory(gift) {
   var category = String(gift && gift.category || '').toLowerCase();
   if (/tecnolog|gaming|escritorio/.test(category)) return 'tech';
@@ -660,7 +693,10 @@ var LANGUAGE_STORAGE_KEY = 'regalazo-language-v1';
 var state = { step: 0, variant: Math.floor(Math.random() * 1000000), lastRecommendationIds: [], dismissedBaseIds: [], language: readLanguage(), recommendationMode: 'fit', analyticsStarted: false, answers: { interests: [] } };
 var currentRecommendations = [];
 var currentAmazonProducts = Object.create(null);
-var amazonProductPending = Object.create(null);
+var amazonLookupController = null;
+var amazonSeenByCountry = new Map();
+var amazonQueryPages = new Map();
+var amazonRetryAt = new Map();
 var amazonProductStatus = 'idle';
 var amazonProductHydrationToken = 0;
 var sharedRecommendations = null;
@@ -766,6 +802,22 @@ function getQuestion(id) {
 function getOption(id, value) {
   var question = getQuestion(id);
   return question ? question.options.find(function (option) { return option.value === value; }) : null;
+}
+
+function seasonalShortcutOccasions(date) {
+  var month = date.getMonth();
+  var day = date.getDate();
+  if ((month === 0 && day <= 6) || (month === 11 && day > 25)) return ['reyes'];
+  return month === 10 || month === 11 ? ['christmas', 'reyes', 'secret-santa'] : [];
+}
+
+function isSeasonalOccasion(value) {
+  return value === 'christmas' || value === 'reyes' || value === 'secret-santa';
+}
+
+function readOccasionShortcut(search) {
+  var occasion = new URLSearchParams(search).get('occasion');
+  return isSeasonalOccasion(occasion) ? occasion : '';
 }
 
 function currentCopy() {
@@ -1055,6 +1107,7 @@ function applyLanguage() {
     if (notes[index]) notes[index].innerHTML = '<strong>' + escapeHtml(note.value) + '</strong> ' + escapeHtml(note.label);
   });
   renderCampaignContext();
+  renderOccasionShortcuts();
 
   var trustItems = document.querySelectorAll('.trust-item');
   copy.trust.forEach(function (item, index) {
@@ -1109,11 +1162,17 @@ function applyLanguage() {
 function weeklyDiscoveryInfo() {
   var rotationDays = Math.max(1, Number(APP_CONFIG.discoveryRotationDays) || 7);
   var rotation = Math.floor((Date.now() - Date.UTC(2024, 0, 1)) / (rotationDays * 86400000));
-  return { rotation: rotation, gift: GIFT_CATALOG[Math.abs(rotation) % GIFT_CATALOG.length] };
+  var active = seasonalShortcutOccasions(new Date());
+  var seasonal = GIFT_CATALOG.filter(function (gift) {
+    return gift.seasonalOnly && gift.occasions.some(function (occasion) { return active.includes(occasion); });
+  });
+  var pool = seasonal.length ? seasonal : GIFT_CATALOG.filter(function (gift) { return !gift.seasonalOnly; });
+  return { rotation: rotation + '|' + active.join(','), gift: pool[Math.abs(rotation) % pool.length] };
 }
 
 function queueWeeklyProductHydration(gift, rotation, country) {
   if (!weeklyDiscovery || !gift || !canLoadAmazonProducts({ country: country })) return;
+  if ((amazonRetryAt.get(country) || 0) > Date.now()) return;
   var key = String(rotation) + '|' + String(country);
   if (weeklyHydrationKey === key) return;
   weeklyHydrationKey = key;
@@ -1135,14 +1194,10 @@ function queueWeeklyProductHydration(gift, rotation, country) {
 }
 
 function hydrateWeeklyProduct(gift, rotation, country) {
+  if ((amazonRetryAt.get(country) || 0) > Date.now()) return;
   var requestToken = amazonProductHydrationToken;
-  fetch('/api/amazon-products', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ country: country, queries: [{ id: gift.id, query: gift.amazonQuery, maxPrice: Math.max(20, Math.round(gift.price * 1.6)) }] })
-  }).then(function (response) {
-    return response.json().catch(function () { return {}; }).then(function (payload) { return { ok: response.ok, payload: payload }; });
-  }).then(function (result) {
+  fetchAmazonProducts({ country: country, queries: [{ id: gift.id, query: gift.amazonQuery, maxPrice: Math.max(20, Math.round(gift.price * 1.6)) }] }).then(function (result) {
+    rememberAmazonAccessStatus(country, result);
     if (requestToken !== amazonProductHydrationToken || !result.ok || !result.payload || !Array.isArray(result.payload.products)) return;
     var product = result.payload.products.find(function (item) { return item && item.requestId === gift.id; });
     if (!product) return;
@@ -1281,6 +1336,9 @@ function registerPwa() {
 }
 
 function getLabel(id, value) {
+  if (id === 'budget' && value === 'under20' && isSeasonalOccasion(state.answers.occasion)) {
+    return interpolate(OCCASION_SHORTCUT_COPY[state.language].budget, { max: 20 });
+  }
   var questionCopy = getQuestionCopy(id);
   var localizedOption = questionCopy && questionCopy.options[value];
   if (localizedOption) return localizedOption.label;
@@ -1297,7 +1355,7 @@ function optionMarkup(question, option) {
   var selected = selectedValues(question).indexOf(option.value) !== -1;
   var questionCopy = getQuestionCopy(question.id);
   var localizedOption = questionCopy && questionCopy.options[option.value];
-  var label = localizedOption ? localizedOption.label : option.label;
+  var label = getLabel(question.id, option.value);
   var detail = localizedOption ? localizedOption.detail : option.detail;
   var details = detail ? '<span class="option-detail">' + escapeHtml(detail) + '</span>' : '';
   return '<button class="option-card" type="button" data-option="' + escapeHtml(option.value) + '" aria-pressed="' + String(selected) + '">' +
@@ -1314,6 +1372,7 @@ function renderQuestion() {
     state.answers.age = 'unknown';
   }
   var options = question.options.filter(function (option) {
+    if (question.id === 'budget' && option.max < 20 && !isSeasonalOccasion(state.answers.occasion)) return false;
     return !(question.id === 'age' && state.answers.relation === 'partner' && option.value === 'child');
   });
   var percent = Math.round(((state.step + 1) / QUESTIONS.length) * 100);
@@ -1368,6 +1427,10 @@ function render() {
 
 function handleOption(value, scrollPosition) {
   var question = QUESTIONS[state.step];
+  if (question.id === 'occasion') {
+    state.occasionFromLink = '';
+    if (!isSeasonalOccasion(value) && budgetFor(state.answers.budget).max < 20) delete state.answers.budget;
+  }
   if (state.step === 0 && !state.analyticsStarted) {
     state.analyticsStarted = true;
     trackEvent('quiz_started', {});
@@ -1383,6 +1446,7 @@ function handleOption(value, scrollPosition) {
     trackEvent('quiz_answered', { questionId: question.id, value: state.answers[question.id], step: state.step + 1 });
   } else {
     state.answers[question.id] = value;
+    if (question.id === 'occasion') renderOccasionShortcuts();
     trackEvent('quiz_answered', { questionId: question.id, value: value, step: state.step + 1 });
     advance(scrollPosition);
     return;
@@ -1398,6 +1462,9 @@ function advance(scrollPosition) {
   }
   var position = scrollPosition || lastScrollPosition || getScrollPosition();
   state.step += 1;
+  if (state.occasionFromLink && QUESTIONS[state.step] && QUESTIONS[state.step].id === 'occasion' && state.occasionFromLink === state.answers.occasion) {
+    state.step += 1;
+  }
   render();
   restoreScrollPosition(position);
   lastScrollPosition = position;
@@ -1473,6 +1540,22 @@ function compositionCount() {
   return COMPOSITION_COUNT;
 }
 
+function seasonalQuery(gift, recipe, answers) {
+  var qualifiers = {
+    'personal-touch': 'personalizable',
+    'gift-set': 'estuche',
+    'small-luxury': 'premium'
+  };
+  var query = String(gift.amazonQuery || gift.title).replace(/\b(?:regalos?|cumpleaños|bien elegido)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  var qualifier = qualifiers[recipe.id];
+  if (qualifier && !query.toLowerCase().includes(qualifier)) query += ' ' + qualifier;
+  if (answers.occasion === 'reyes' && answers.age === 'child' && !gift.seasonalOnly &&
+      /^(juegos|lectura|creatividad)$/.test(gift.category) && !/\b(?:infantil|niños|años)\b/i.test(query)) {
+    query += ' infantil';
+  }
+  return query;
+}
+
 function composeGift(gift, recipe, answers, variant) {
   var baseId = gift.baseId || gift.id;
   var composed = Object.assign({}, gift);
@@ -1486,7 +1569,7 @@ function composeGift(gift, recipe, answers, variant) {
   composed._isDiscovery = recipe.id === 'new-find';
   composed._discoveryScore = Math.min(1, discoveryScore);
   composed._compositionSeed = hashString(baseId + '|' + recipe.id + '|' + String(variant));
-  composed.amazonQuery = String(gift.amazonQuery || gift.title) + ' ' + recipe.querySuffix;
+  composed.amazonQuery = isSeasonalOccasion(answers.occasion) ? seasonalQuery(gift, recipe, answers) : String(gift.amazonQuery || gift.title) + ' ' + recipe.querySuffix;
   return composed;
 }
 
@@ -1640,13 +1723,16 @@ function isGiftAgeCompatible(gift, answers) {
 }
 
 function isGiftContextCompatible(gift, answers) {
+  if (gift.seasonalOnly && (!answers || gift.occasions.indexOf(answers.occasion) === -1)) return false;
   if (!isGiftAgeCompatible(gift, answers)) return false;
   if (!answers || !answers.relation || answers.relation === 'other') return true;
   return !Array.isArray(gift.relations) || !gift.relations.length || gift.relations.indexOf(answers.relation) !== -1;
 }
 
 function eligibleCatalogFor(answers) {
-  var ageEligible = GIFT_CATALOG.filter(function (gift) { return isGiftAgeCompatible(gift, answers); });
+  var ageEligible = GIFT_CATALOG.filter(function (gift) {
+    return (!gift.seasonalOnly || gift.occasions.indexOf(answers.occasion) !== -1) && isGiftAgeCompatible(gift, answers);
+  });
   var contextEligible = ageEligible.filter(function (gift) { return isGiftContextCompatible(gift, answers); });
   var dismissed = state && Array.isArray(state.dismissedBaseIds) ? state.dismissedBaseIds : [];
   var available = contextEligible.filter(function (gift) { return dismissed.indexOf(gift.id) === -1; });
@@ -1702,6 +1788,10 @@ function scoreGift(gift, answers, budget, interests, mode) {
   if (answers.relation === 'child' && gift.ages.indexOf('child') !== -1) score += 5;
   score += giftFitScore(gift, answers, budget, interests) * 0.12;
   score += recipeBoost(gift, mode, answers);
+  if (gift.seasonalOnly) score += 5;
+  if (answers.occasion === 'christmas' && /^(planes|juegos|sabores|casa|momentos)$/.test(gift.category)) score += 3;
+  if (answers.occasion === 'reyes' && /^(child|teen)$/.test(answers.age) && /^(juegos|creatividad|lectura)$/.test(gift.category)) score += 5;
+  if (answers.occasion === 'secret-santa' && /^(coworker|other)$/.test(answers.relation) && /^(juegos|papeleria|sabores|escritorio|tecnologia|viajes)$/.test(gift.category)) score += 4;
   return score;
 }
 
@@ -1739,6 +1829,32 @@ function chooseDiverseGiftItems(items, limit) {
   return result.slice(0, limit);
 }
 
+function selectHolidayIdeas(items, recentQueries) {
+  var ranked = items.slice().sort(function (a, b) { return b.selectionScore - a.selectionScore || a.index - b.index; });
+  var selected = [];
+  var bases = new Set();
+  var queries = new Set();
+  var newQuery = function (item) { return !recentQueries.has(item.gift.amazonQuery.toLowerCase()); };
+  var passes = [
+    ranked.filter(function (item) { return item.fresh && !item.recent && newQuery(item); }),
+    ranked.filter(function (item) { return !item.recent && newQuery(item); }),
+    ranked.filter(newQuery),
+    ranked
+  ];
+  passes.forEach(function (pool) {
+    if (selected.length >= 10) return;
+    var remaining = pool.filter(function (item) { return !bases.has(item.baseId) && !queries.has(item.gift.amazonQuery.toLowerCase()); });
+    chooseDiverseGiftItems(remaining, 10 - selected.length).concat(remaining).forEach(function (item) {
+      var query = item.gift.amazonQuery.toLowerCase();
+      if (selected.length >= 10 || bases.has(item.baseId) || queries.has(query)) return;
+      selected.push(item.gift);
+      bases.add(item.baseId);
+      queries.add(query);
+    });
+  });
+  return selected;
+}
+
 function rankGifts(answers, variant) {
   variant = Number.isFinite(variant) ? variant : 0;
   var budget = budgetFor(answers.budget);
@@ -1770,6 +1886,9 @@ function rankGifts(answers, variant) {
   });
   candidateItems.sort(function (a, b) { return b.baseScore - a.baseScore || b.selectionScore - a.selectionScore || a.index - b.index; });
   var budgetRanked = candidateItems.filter(function (item) { return item.gift.price <= budget.max; });
+  if (isSeasonalOccasion(answers.occasion)) {
+    return selectHolidayIdeas(budgetRanked, new Set(state.lastRecommendationQueries || []));
+  }
   var ranked = budgetRanked.length ? budgetRanked : candidateItems;
   var topScore = ranked.length ? ranked[0].baseScore : 0;
   var freshStrong = ranked.filter(function (item) { return item.fresh && item.baseScore >= topScore - 12; });
@@ -1857,7 +1976,7 @@ function buildAmazonUrl(gift, answers) {
   params.set('high-price', String(budgetFor(answers.budget).max));
   var affiliateTag = affiliateTagFor(answers.country || APP_CONFIG.defaultCountry);
   if (affiliateTag) params.set('tag', affiliateTag);
-  if (state && state.recommendationMode === 'new') {
+  if ((state && state.recommendationMode === 'new') || (isSeasonalOccasion(answers.occasion) && state.holidayRefresh)) {
     params.set('s', 'date-desc-rank');
     params.set('ref', 'sr_st_date-desc-rank');
   }
@@ -1923,50 +2042,116 @@ function updateAmazonProductStatus() {
   status.className = 'amazon-products-status amazon-products-status-' + (amazonProductStatus === 'ready' ? 'ready' : amazonProductStatus === 'unavailable' ? 'fallback' : 'loading');
 }
 
-function hydrateAmazonProducts(recommendations) {
-  if (!canLoadAmazonProducts(state.answers) || typeof fetch !== 'function') return;
-  var items = (recommendations || currentRecommendations).filter(function (gift) {
-    return gift && !exactProductFor(gift, state.answers) && !amazonProductPending[gift.id];
-  });
-  if (!items.length) return;
-  var requestToken = amazonProductHydrationToken;
-  var country = state.answers.country || APP_CONFIG.defaultCountry;
-  items.forEach(function (gift) { amazonProductPending[gift.id] = true; });
-  amazonProductStatus = 'loading';
-  updateAmazonProductStatus();
-  fetch('/api/amazon-products', {
+function stopAmazonLookup() {
+  amazonProductHydrationToken += 1;
+  if (amazonLookupController) amazonLookupController.abort();
+  amazonLookupController = null;
+}
+
+function fetchAmazonProducts(body, signal) {
+  return fetch('/api/amazon-products', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      country: country,
-      queries: items.map(function (gift) {
-        return { id: gift.id, query: gift.amazonQuery, maxPrice: budgetFor(state.answers.budget).max };
-      })
-    })
+    body: JSON.stringify(body),
+    signal: signal
   }).then(function (response) {
     return response.json().catch(function () { return {}; }).then(function (payload) {
-      return { ok: response.ok, payload: payload };
+      return { ok: response.ok, status: response.status, payload: payload || {} };
     });
-  }).then(function (result) {
-    items.forEach(function (gift) { delete amazonProductPending[gift.id]; });
-    if (requestToken !== amazonProductHydrationToken || country !== (state.answers.country || APP_CONFIG.defaultCountry)) return;
-    var payload = result.payload || {};
-    if (!result.ok || !payload.ok || !Array.isArray(payload.products) || !payload.products.length) {
-      amazonProductStatus = 'unavailable';
-      updateAmazonProductStatus();
+  });
+}
+
+function rememberAmazonAccessStatus(country, result) {
+  var error = result.payload.error;
+  if (error === 'amazon_api_ineligible' || error === 'amazon_not_configured' || error === 'marketplace_not_configured') {
+    amazonRetryAt.set(country, Date.now() + 3 * 60 * 1000);
+  } else if (result.status === 429) {
+    amazonRetryAt.set(country, Date.now() + 20 * 1000);
+  }
+}
+
+function amazonQueryKey(lookup, country) {
+  return country + '|' + lookup.maxPrice + '|' + lookup.query.toLowerCase();
+}
+
+function rememberAmazonQueryPages(country, lookups, pages) {
+  if (!Array.isArray(pages)) return;
+  pages.forEach(function (page) {
+    var lookup = page && lookups.get(page.requestId);
+    if (!lookup || !Number.isInteger(page.nextPage) || page.nextPage < 1 || page.nextPage > 10) return;
+    var key = amazonQueryKey(lookup, country);
+    amazonQueryPages.delete(key);
+    amazonQueryPages.set(key, page.nextPage);
+  });
+  while (amazonQueryPages.size > 150) amazonQueryPages.delete(amazonQueryPages.keys().next().value);
+}
+
+function acceptAmazonProducts(country, products) {
+  var seen = new Set(amazonSeenByCountry.get(country) || []);
+  var added = false;
+  if (!Array.isArray(products)) return added;
+  products.forEach(function (product) {
+    if (!product || !/^[A-Z0-9]{10}$/.test(product.asin) || seen.has(product.asin)) return;
+    var gift = currentRecommendations.find(function (item) { return item.id === product.requestId; });
+    if (!gift || exactProductFor(gift, state.answers)) return;
+    currentAmazonProducts[gift.id] = product;
+    if (!exactProductFor(gift, state.answers)) {
+      delete currentAmazonProducts[gift.id];
       return;
     }
-    payload.products.forEach(function (product) {
-      if (!product || !product.requestId || !currentRecommendations.some(function (gift) { return gift.id === product.requestId; })) return;
-      currentAmazonProducts[product.requestId] = product;
-    });
+    seen.add(product.asin);
+    added = true;
+  });
+  amazonSeenByCountry.set(country, Array.from(seen).slice(-120));
+  return added;
+}
+
+function hydrateAmazonProducts(recommendations) {
+  if (!canLoadAmazonProducts(state.answers) || typeof fetch !== 'function' ||
+      typeof AbortController !== 'function' || amazonLookupController) return;
+  var country = state.answers.country || APP_CONFIG.defaultCountry;
+  if ((amazonRetryAt.get(country) || 0) > Date.now()) {
     amazonProductStatus = productCountForCurrentResults() ? 'ready' : 'unavailable';
-    renderResults(false, true, getScrollPosition(), false);
-  }).catch(function () {
-    items.forEach(function (gift) { delete amazonProductPending[gift.id]; });
-    if (requestToken !== amazonProductHydrationToken) return;
-    amazonProductStatus = 'unavailable';
     updateAmazonProductStatus();
+    return;
+  }
+  var maxPrice = budgetFor(state.answers.budget).max;
+  var lookups = new Map();
+  (recommendations || currentRecommendations).forEach(function (gift) {
+    if (!gift || exactProductFor(gift, state.answers)) return;
+    var lookup = { id: gift.id, query: gift.amazonQuery, maxPrice: maxPrice };
+    lookup.page = amazonQueryPages.get(amazonQueryKey(lookup, country)) || 1;
+    lookups.set(lookup.id, lookup);
+  });
+  if (!lookups.size) return;
+  var requestToken = amazonProductHydrationToken;
+  var controller = new AbortController();
+  amazonLookupController = controller;
+  var timeout = window.setTimeout(function () { controller.abort(); }, 16000);
+  amazonProductStatus = 'loading';
+  updateAmazonProductStatus();
+  return fetchAmazonProducts({
+    country: country,
+    excludeAsins: amazonSeenByCountry.get(country) || [],
+    queries: Array.from(lookups.values())
+  }, controller.signal).then(function (result) {
+    if (requestToken !== amazonProductHydrationToken || country !== (state.answers.country || APP_CONFIG.defaultCountry)) return;
+    rememberAmazonAccessStatus(country, result);
+    var added = false;
+    if (result.ok && result.payload.ok) {
+      rememberAmazonQueryPages(country, lookups, result.payload.pages);
+      added = acceptAmazonProducts(country, result.payload.products);
+    }
+    amazonProductStatus = productCountForCurrentResults() ? 'ready' : 'unavailable';
+    if (added) renderResults(false, true, true, false);
+    else updateAmazonProductStatus();
+  }).catch(function () {
+    if (requestToken !== amazonProductHydrationToken) return;
+    amazonProductStatus = productCountForCurrentResults() ? 'ready' : 'unavailable';
+    updateAmazonProductStatus();
+  }).finally(function () {
+    window.clearTimeout(timeout);
+    if (amazonLookupController === controller) amazonLookupController = null;
   });
 }
 
@@ -2053,14 +2238,14 @@ function renderResults(shouldCelebrate, preserveRecommendations, preservePositio
   var copy = currentCopy();
   renderWeeklyDiscovery();
   if (!preserveRecommendations || !currentRecommendations.length) {
-    amazonProductHydrationToken += 1;
+    stopAmazonLookup();
     currentAmazonProducts = Object.create(null);
-    amazonProductPending = Object.create(null);
     amazonProductStatus = 'idle';
     trackedGiftImpressions = Object.create(null);
     currentRecommendations = sharedRecommendations || rankGifts(state.answers, state.variant);
     sharedRecommendations = null;
     state.lastRecommendationIds = currentRecommendations.map(function (gift) { return gift.id; });
+    state.lastRecommendationQueries = currentRecommendations.map(function (gift) { return gift.amazonQuery.toLowerCase(); });
     rememberRecommendations(state.answers, currentRecommendations);
     trackEvent('recommendations_viewed', { resultCount: currentRecommendations.length, variant: state.variant, mode: state.recommendationMode || 'fit' });
     trackEvent('quiz_completed', {
@@ -2168,6 +2353,7 @@ function trackGiftImpression(card) {
 }
 
 function showWizardAtLastStep() {
+  stopAmazonLookup();
   hero.hidden = false;
   wizard.hidden = false;
   trustStrip.hidden = false;
@@ -2181,7 +2367,7 @@ function resetApp() {
   trackEvent('quiz_reset', {});
   try {
     var resetUrl = new URL(window.location.href);
-    if (resetUrl.searchParams.get('r') === '1') {
+    if (resetUrl.searchParams.get('r') === '1' || readOccasionShortcut(resetUrl.search)) {
       resetUrl.searchParams.delete('r');
       ['relation', 'gender', 'age', 'occasion', 'budget', 'style', 'country', 'interests', 'mode', 'v', 'ideas', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (key) { resetUrl.searchParams.delete(key); });
       window.history.replaceState({}, '', resetUrl.pathname + (resetUrl.search ? resetUrl.search : '') + resetUrl.hash);
@@ -2195,10 +2381,9 @@ function resetApp() {
     giftImpressionObserver = null;
   }
   quizExitTracked = false;
-  amazonProductHydrationToken += 1;
+  stopAmazonLookup();
   currentRecommendations = [];
   currentAmazonProducts = Object.create(null);
-  amazonProductPending = Object.create(null);
   amazonProductStatus = 'idle';
   applyLanguage();
   hero.hidden = false;
@@ -2423,10 +2608,13 @@ function replaceGift(giftId, feedback) {
     return;
   }
   state.variant += 1;
+  stopAmazonLookup();
+  delete currentAmazonProducts[giftId];
   currentRecommendations = currentRecommendations.map(function (gift) {
     return gift.id === giftId ? replacement : gift;
   });
   state.lastRecommendationIds = currentRecommendations.map(function (gift) { return gift.id; });
+  state.lastRecommendationQueries = currentRecommendations.map(function (gift) { return gift.amazonQuery.toLowerCase(); });
   rememberRecommendations(state.answers, currentRecommendations);
   trackEvent('recommendations_refreshed', { variant: state.variant, mode: state.recommendationMode || 'fit' });
   renderResults(false, true, getScrollPosition());
@@ -2481,7 +2669,12 @@ results.addEventListener('click', function (event) {
   if (action) {
     var actionName = action.getAttribute('data-action');
     if (actionName === 'adjust') showWizardAtLastStep();
-    if (actionName === 'refresh') { state.variant += 1; trackEvent('recommendations_refreshed', { variant: state.variant, mode: state.recommendationMode || 'fit' }); renderResults(false); }
+    if (actionName === 'refresh') {
+      state.variant += 1;
+      state.holidayRefresh = isSeasonalOccasion(state.answers.occasion);
+      trackEvent('recommendations_refreshed', { variant: state.variant, mode: state.recommendationMode || 'fit' });
+      renderResults(false);
+    }
     if (actionName === 'share-gift') shareGift(action);
     if (actionName === 'share-channel') shareGiftChannel(action);
     if (actionName === 'copy-gift-link') { event.preventDefault(); copyGiftLink(action); }
@@ -2567,6 +2760,9 @@ if (sharedAnswers) {
   state.step = QUESTIONS.length;
   state.recommendationMode = 'fit';
   state.variant = readSharedVariant();
+} else {
+  state.occasionFromLink = readOccasionShortcut(window.location.search);
+  if (state.occasionFromLink) state.answers.occasion = state.occasionFromLink;
 }
 
 registerPwa();

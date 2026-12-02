@@ -1,8 +1,8 @@
-const CACHE_NAME = 'regalazo-shell-growth-v17';
+const CACHE_NAME = 'regalazo-shell-growth-v18';
 const SHELL = [
   '/',
-  '/styles.css?v=growth-ui-20',
-  '/app.js?v=growth-engine-23',
+  '/styles.css?v=growth-ui-21',
+  '/app.js?v=growth-engine-24',
   '/theme.js?v=theme-1',
   '/analytics.js?v=analytics-8',
   '/manifest.webmanifest',
