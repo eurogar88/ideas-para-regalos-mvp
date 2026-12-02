@@ -1,12 +1,17 @@
 {
-  "name": "Regalazo · Ideas de regalos",
+  "id": "/",
+  "name": "Regalazo — Ideas de regalos",
   "short_name": "Regalazo",
+  "description": "Encuentra ideas de regalos de cumpleaños que encajen de verdad.",
+  "lang": "es-ES",
+  "dir": "ltr",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "background_color": "#fff9f2",
-  "theme_color": "#e46c57",
-  "description": "Un recomendador gratuito para encontrar regalos relevantes en menos de un minuto.",
+  "theme_color": "#fff9f2",
+  "categories": ["shopping", "lifestyle"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon.svg",

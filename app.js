@@ -163,7 +163,7 @@ var LANGUAGE_COPY = {
     trust: [{ title: 'Ideas pensadas', detail: 'Mezcla de clásicos y sorpresas' }, { title: 'Enlaces claros', detail: 'Te llevamos a una búsqueda relevante' }, { title: 'Sin cuenta', detail: 'Tus respuestas se quedan en tu navegador' }],
     keyboardHint: 'Toca una opción y pasaremos al siguiente paso. No hace falta escribir nombres ni descripciones.',
     messages: { choose: 'Elige una opción para continuar.', chooseInterest: 'Elige al menos un gusto para continuar.', maxInterests: 'Elige hasta 3 gustos para que las ideas no se dispersen.', multiHint: 'Puedes elegir hasta 3 opciones', copied: 'Enlace copiado.', copyHint: 'Copia el enlace de esta página para compartirlo.' },
-    results: { ready: 'Tu selección está lista', genericTitle: '10 ideas para acertar', relationTitle: '10 ideas para tu {relation}.', intro: 'Una mezcla de opciones útiles, originales y con algo que contar. Abre las que te llamen y compara en la tienda de tu país.', chips: 'Tus preferencias', adjust: '← Ajustar respuestas', refresh: 'Ver otras ideas', share: 'Compartir selección', shareText: 'He encontrado ideas de regalo en Regalazo 🎁', badge: 'Mejor encaje', price: '≈ {price} € · presupuesto orientativo', link: 'Ver opciones en Amazon', note: 'Estas son búsquedas relevantes, no fichas de producto concretas. Amazon puede mostrar otras opciones y los precios o la disponibilidad pueden cambiar.' },
+    results: { ready: 'Tu selección está lista', genericTitle: '10 ideas para acertar', relationTitle: '10 ideas para tu {relation}.', intro: 'Una mezcla de opciones útiles, originales y con algo que contar. Abre las que te llamen y compara en la tienda de tu país.', chips: 'Tus preferencias', adjust: '← Ajustar respuestas', refresh: 'Ver otras ideas', badge: 'Mejor encaje', price: '≈ {price} € · presupuesto orientativo', link: 'Ver opciones en Amazon', note: 'Estas son búsquedas relevantes, no fichas de producto concretas. Amazon puede mostrar otras opciones y los precios o la disponibilidad pueden cambiar.' },
     questions: {
       relation: makeQuestionCopy('1 · Para quién', '¿Qué relación tienes con esta persona?', 'El vínculo ayuda a encontrar el tono adecuado.', { partner: makeOptionCopy('Pareja', 'algo con intención'), parent: makeOptionCopy('Madre o padre', 'un detalle especial'), sibling: makeOptionCopy('Hermano/a', 'con complicidad'), friend: makeOptionCopy('Amigo/a', 'para sorprenderle'), child: makeOptionCopy('Hijo/a', 'según su etapa'), coworker: makeOptionCopy('Compañero/a', 'acierto sin complicarse'), other: makeOptionCopy('Otra persona', 'lo afinamos después') }),
       gender: makeQuestionCopy('2 · Género', '¿Qué género describe mejor a esa persona?', 'Si no lo sabes o prefieres no decirlo, puedes elegir esa opción.', { woman: makeOptionCopy('Mujer'), man: makeOptionCopy('Hombre'), nonbinary: makeOptionCopy('Persona no binaria'), other: makeOptionCopy('Otra identidad'), 'prefer-not': makeOptionCopy('Prefiero no decirlo'), unknown: makeOptionCopy('No lo sé') }),
@@ -183,7 +183,7 @@ var LANGUAGE_COPY = {
     trust: [{ title: 'Thoughtful ideas', detail: 'A mix of classics and surprises' }, { title: 'Clear links', detail: 'We take you to a relevant search' }, { title: 'No account', detail: 'Your answers stay in your browser' }],
     keyboardHint: 'Tap an option and we will move to the next step. No names or descriptions needed.',
     messages: { choose: 'Choose an option to continue.', chooseInterest: 'Choose at least one interest to continue.', maxInterests: 'Choose up to 3 interests so the ideas stay focused.', multiHint: 'Choose up to 3 options', copied: 'Link copied.', copyHint: 'Copy this page link to share it.' },
-    results: { ready: 'Your selection is ready', genericTitle: '10 ideas to get it right', relationTitle: '10 ideas for your {relation}.', intro: 'A mix of useful, original ideas with something to say. Open the ones that catch your eye and compare them in your local store.', chips: 'Your preferences', adjust: '← Adjust answers', refresh: 'See more ideas', share: 'Share selection', shareText: 'I found gift ideas on Regalazo 🎁', badge: 'Best match', price: '≈ €{price} · guide price', link: 'See options on Amazon', note: 'These are relevant searches, not specific product listings. Amazon may show other options, and prices or availability can change.' },
+    results: { ready: 'Your selection is ready', genericTitle: '10 ideas to get it right', relationTitle: '10 ideas for your {relation}.', intro: 'A mix of useful, original ideas with something to say. Open the ones that catch your eye and compare them in your local store.', chips: 'Your preferences', adjust: '← Adjust answers', refresh: 'See more ideas', badge: 'Best match', price: '≈ €{price} · guide price', link: 'See options on Amazon', note: 'These are relevant searches, not specific product listings. Amazon may show other options, and prices or availability can change.' },
     questions: {
       relation: makeQuestionCopy('1 · For whom', 'What is your relationship with this person?', 'The relationship helps us find the right tone.', { partner: makeOptionCopy('Partner', 'something with intention'), parent: makeOptionCopy('Mother or father', 'a special detail'), sibling: makeOptionCopy('Sibling', 'with shared history'), friend: makeOptionCopy('Friend', 'to surprise them'), child: makeOptionCopy('Son or daughter', 'for their stage'), coworker: makeOptionCopy('Colleague', 'an easy win'), other: makeOptionCopy('Someone else', 'we will refine it later') }),
       gender: makeQuestionCopy('2 · Gender', 'Which gender best describes this person?', 'If you do not know or would rather not say, you can choose that option.', { woman: makeOptionCopy('Woman'), man: makeOptionCopy('Man'), nonbinary: makeOptionCopy('Non-binary person'), other: makeOptionCopy('Another identity'), 'prefer-not': makeOptionCopy('Prefer not to say'), unknown: makeOptionCopy('I do not know') }),
@@ -203,7 +203,7 @@ var LANGUAGE_COPY = {
     trust: [{ title: 'Durchdachte Ideen', detail: 'Eine Mischung aus Klassikern und Überraschungen' }, { title: 'Klare Links', detail: 'Wir führen dich zu einer passenden Suche' }, { title: 'Kein Konto', detail: 'Deine Antworten bleiben im Browser' }],
     keyboardHint: 'Tippe eine Option an und wir gehen direkt zum nächsten Schritt. Namen und Beschreibungen sind nicht nötig.',
     messages: { choose: 'Wähle eine Option, um fortzufahren.', chooseInterest: 'Wähle mindestens ein Interesse.', maxInterests: 'Wähle bis zu 3 Interessen, damit die Ideen fokussiert bleiben.', multiHint: 'Du kannst bis zu 3 Optionen wählen', copied: 'Link kopiert.', copyHint: 'Kopiere den Link dieser Seite zum Teilen.' },
-    results: { ready: 'Deine Auswahl ist fertig', genericTitle: '10 Ideen, die passen', relationTitle: '10 Ideen, die zu dieser Person passen.', intro: 'Eine Mischung aus nützlichen und originellen Ideen mit persönlicher Note. Öffne die Vorschläge, die dir gefallen, und vergleiche sie im passenden Shop.', chips: 'Deine Auswahl', adjust: '← Antworten ändern', refresh: 'Weitere Ideen', share: 'Auswahl teilen', shareText: 'Ich habe Geschenkideen bei Regalazo gefunden 🎁', badge: 'Beste Übereinstimmung', price: '≈ {price} € · Richtwert', link: 'Optionen auf Amazon ansehen', note: 'Dies sind passende Suchen, keine konkreten Produktangebote. Amazon kann andere Optionen anzeigen; Preise und Verfügbarkeit können sich ändern.' },
+    results: { ready: 'Deine Auswahl ist fertig', genericTitle: '10 Ideen, die passen', relationTitle: '10 Ideen, die zu dieser Person passen.', intro: 'Eine Mischung aus nützlichen und originellen Ideen mit persönlicher Note. Öffne die Vorschläge, die dir gefallen, und vergleiche sie im passenden Shop.', chips: 'Deine Auswahl', adjust: '← Antworten ändern', refresh: 'Weitere Ideen', badge: 'Beste Übereinstimmung', price: '≈ {price} € · Richtwert', link: 'Optionen auf Amazon ansehen', note: 'Dies sind passende Suchen, keine konkreten Produktangebote. Amazon kann andere Optionen anzeigen; Preise und Verfügbarkeit können sich ändern.' },
     questions: {
       relation: makeQuestionCopy('1 · Für wen', 'Welche Beziehung hast du zu dieser Person?', 'Die Beziehung hilft uns, den passenden Ton zu finden.', { partner: makeOptionCopy('Partner/in', 'mit persönlicher Note'), parent: makeOptionCopy('Mutter oder Vater', 'ein besonderes Detail'), sibling: makeOptionCopy('Geschwister', 'mit Verbundenheit'), friend: makeOptionCopy('Freund/in', 'zum Überraschen'), child: makeOptionCopy('Sohn oder Tochter', 'passend zum Alter'), coworker: makeOptionCopy('Kolleg/in', 'unkompliziert passend'), other: makeOptionCopy('Andere Person', 'das verfeinern wir später') }),
       gender: makeQuestionCopy('2 · Geschlecht', 'Welches Geschlecht beschreibt die Person am besten?', 'Wenn du es nicht weißt oder nicht sagen möchtest, kannst du diese Option wählen.', { woman: makeOptionCopy('Frau'), man: makeOptionCopy('Mann'), nonbinary: makeOptionCopy('Nicht-binäre Person'), other: makeOptionCopy('Andere Identität'), 'prefer-not': makeOptionCopy('Möchte ich nicht sagen'), unknown: makeOptionCopy('Ich weiß es nicht') }),
@@ -223,7 +223,7 @@ var LANGUAGE_COPY = {
     trust: [{ title: 'Idées choisies', detail: 'Un mélange de classiques et de surprises' }, { title: 'Liens clairs', detail: 'Nous ouvrons une recherche pertinente' }, { title: 'Sans compte', detail: 'Vos réponses restent dans votre navigateur' }],
     keyboardHint: 'Touchez une option pour passer directement à l’étape suivante. Aucun nom ni description à écrire.',
     messages: { choose: 'Choisissez une option pour continuer.', chooseInterest: 'Choisissez au moins un goût pour continuer.', maxInterests: 'Choisissez jusqu’à 3 goûts pour garder des idées ciblées.', multiHint: 'Vous pouvez choisir jusqu’à 3 options', copied: 'Lien copié.', copyHint: 'Copiez le lien de cette page pour la partager.' },
-    results: { ready: 'Votre sélection est prête', genericTitle: '10 idées pour faire mouche', relationTitle: '10 idées qui correspondent à votre {relation}.', intro: 'Un mélange d’idées utiles et originales, avec une vraie intention. Ouvrez celles qui vous attirent et comparez-les dans votre boutique locale.', chips: 'Vos préférences', adjust: '← Modifier les réponses', refresh: 'Voir d’autres idées', share: 'Partager la sélection', shareText: 'J’ai trouvé des idées cadeaux sur Regalazo 🎁', badge: 'Meilleure idée', price: '≈ {price} € · budget indicatif', link: 'Voir les options sur Amazon', note: 'Ce sont des recherches pertinentes, pas des fiches produit précises. Amazon peut afficher d’autres options et les prix ou la disponibilité peuvent changer.' },
+    results: { ready: 'Votre sélection est prête', genericTitle: '10 idées pour faire mouche', relationTitle: '10 idées qui correspondent à votre {relation}.', intro: 'Un mélange d’idées utiles et originales, avec une vraie intention. Ouvrez celles qui vous attirent et comparez-les dans votre boutique locale.', chips: 'Vos préférences', adjust: '← Modifier les réponses', refresh: 'Voir d’autres idées', badge: 'Meilleure idée', price: '≈ {price} € · budget indicatif', link: 'Voir les options sur Amazon', note: 'Ce sont des recherches pertinentes, pas des fiches produit précises. Amazon peut afficher d’autres options et les prix ou la disponibilité peuvent changer.' },
     questions: {
       relation: makeQuestionCopy('1 · Pour qui', 'Quelle relation avez-vous avec cette personne ?', 'Le lien aide à trouver le ton juste.', { partner: makeOptionCopy('Partenaire', 'avec une intention'), parent: makeOptionCopy('Mère ou père', 'une attention spéciale'), sibling: makeOptionCopy('Frère ou sœur', 'avec complicité'), friend: makeOptionCopy('Ami(e)', 'pour le surprendre'), child: makeOptionCopy('Fils ou fille', 'selon son âge'), coworker: makeOptionCopy('Collègue', 'une valeur sûre'), other: makeOptionCopy('Autre personne', 'nous affinerons ensuite') }),
       gender: makeQuestionCopy('2 · Genre', 'Quel genre décrit le mieux cette personne ?', 'Si vous ne savez pas ou préférez ne pas le dire, vous pouvez choisir cette option.', { woman: makeOptionCopy('Femme'), man: makeOptionCopy('Homme'), nonbinary: makeOptionCopy('Personne non binaire'), other: makeOptionCopy('Autre identité'), 'prefer-not': makeOptionCopy('Je préfère ne pas le dire'), unknown: makeOptionCopy('Je ne sais pas') }),
@@ -243,7 +243,7 @@ var LANGUAGE_COPY = {
     trust: [{ title: 'Idee pensate', detail: 'Un mix di classici e sorprese' }, { title: 'Link chiari', detail: 'Ti portiamo a una ricerca pertinente' }, { title: 'Senza account', detail: 'Le tue risposte restano nel browser' }],
     keyboardHint: 'Tocca un’opzione e passeremo subito alla domanda successiva. Non servono nomi o descrizioni.',
     messages: { choose: 'Scegli un’opzione per continuare.', chooseInterest: 'Scegli almeno un interesse per continuare.', maxInterests: 'Scegli fino a 3 interessi per mantenere le idee mirate.', multiHint: 'Puoi scegliere fino a 3 opzioni', copied: 'Link copiato.', copyHint: 'Copia il link di questa pagina per condividerla.' },
-    results: { ready: 'La tua selezione è pronta', genericTitle: '10 idee per fare centro', relationTitle: '10 idee regalo che fanno centro per questa persona.', intro: 'Un mix di idee utili e originali, con qualcosa da raccontare. Apri quelle che ti attirano e confrontale nel tuo negozio locale.', chips: 'Le tue preferenze', adjust: '← Modifica risposte', refresh: 'Vedi altre idee', share: 'Condividi selezione', shareText: 'Ho trovato idee regalo su Regalazo 🎁', badge: 'Abbinamento migliore', price: '≈ {price} € · budget indicativo', link: 'Vedi opzioni su Amazon', note: 'Sono ricerche pertinenti, non schede di prodotti specifici. Amazon può mostrare altre opzioni e prezzi o disponibilità possono cambiare.' },
+    results: { ready: 'La tua selezione è pronta', genericTitle: '10 idee per fare centro', relationTitle: '10 idee regalo che fanno centro per questa persona.', intro: 'Un mix di idee utili e originali, con qualcosa da raccontare. Apri quelle che ti attirano e confrontale nel tuo negozio locale.', chips: 'Le tue preferenze', adjust: '← Modifica risposte', refresh: 'Vedi altre idee', badge: 'Abbinamento migliore', price: '≈ {price} € · budget indicativo', link: 'Vedi opzioni su Amazon', note: 'Sono ricerche pertinenti, non schede di prodotti specifici. Amazon può mostrare altre opzioni e prezzi o disponibilità possono cambiare.' },
     questions: {
       relation: makeQuestionCopy('1 · Per chi', 'Che rapporto hai con questa persona?', 'Il rapporto aiuta a trovare il tono giusto.', { partner: makeOptionCopy('Partner', 'qualcosa con intenzione'), parent: makeOptionCopy('Mamma o papà', 'un dettaglio speciale'), sibling: makeOptionCopy('Fratello o sorella', 'con complicità'), friend: makeOptionCopy('Amico/a', 'per sorprenderlo/a'), child: makeOptionCopy('Figlio/a', 'in base alla sua età'), coworker: makeOptionCopy('Collega', 'una scelta semplice'), other: makeOptionCopy('Altra persona', 'lo definiremo dopo') }),
       gender: makeQuestionCopy('2 · Genere', 'Quale genere descrive meglio questa persona?', 'Se non lo sai o preferisci non dirlo, puoi scegliere questa opzione.', { woman: makeOptionCopy('Donna'), man: makeOptionCopy('Uomo'), nonbinary: makeOptionCopy('Persona non binaria'), other: makeOptionCopy('Altra identità'), 'prefer-not': makeOptionCopy('Preferisco non dirlo'), unknown: makeOptionCopy('Non lo so') }),
@@ -263,7 +263,7 @@ var ANALYTICS_CONFIG = Object.freeze({
   provider: 'mixpanel',
   enabled: true,
   token: '7a393adbe60cb8cd073e9aaf44263a33',
-  version: 'growth-v5',
+  version: 'growth-v6',
   scriptUrl: 'https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js',
   apiHost: 'https://api-eu.mixpanel.com'
 });
@@ -297,18 +297,7 @@ var GIFT_TITLE_COPY = {
   }
 
 };
-var ENHANCED_RESULT_COPY = {"es":{"newBadge":"Descubrimiento","shareCardTitle":"Comparte estas ideas","shareCardText":"Envía esta selección y la otra persona verá las mismas 10 ideas, sin cuenta."},"en":{"newBadge":"New find","shareCardTitle":"Share these ideas","shareCardText":"Send this selection and the other person will see the same 10 ideas, with no sign-up."},"de":{"newBadge":"Neue Entdeckung","shareCardTitle":"Diese Ideen teilen","shareCardText":"Schicke diese Auswahl weiter; die andere Person sieht dieselben 10 Ideen, ohne Konto."},"fr":{"newBadge":"Nouvelle découverte","shareCardTitle":"Partagez ces idées","shareCardText":"Envoyez cette sélection : l’autre personne verra les mêmes 10 idées, sans compte."},"it":{"newBadge":"Nuova scoperta","shareCardTitle":"Condividi queste idee","shareCardText":"Invia questa selezione: l’altra persona vedrà le stesse 10 idee, senza account."}};
-var SHARE_ACTION_COPY = {
-  es: { download: 'Guardar tarjeta', saved: 'Tarjeta guardada.', unavailable: 'No se ha podido crear la tarjeta.' },
-  en: { download: 'Save card', saved: 'Card saved.', unavailable: 'The card could not be created.' },
-  de: { download: 'Karte speichern', saved: 'Karte gespeichert.', unavailable: 'Die Karte konnte nicht erstellt werden.' },
-  fr: { download: 'Enregistrer la carte', saved: 'Carte enregistrée.', unavailable: 'La carte n’a pas pu être créée.' },
-  it: { download: 'Salva scheda', saved: 'Scheda salvata.', unavailable: 'Non è stato possibile creare la scheda.' }
-};
-function shareActionCopy(key) {
-  var copy = SHARE_ACTION_COPY[state.language] || SHARE_ACTION_COPY.es;
-  return copy[key] || SHARE_ACTION_COPY.es[key] || '';
-}
+var ENHANCED_RESULT_COPY = {"es":{"newBadge":"Descubrimiento"},"en":{"newBadge":"New find"},"de":{"newBadge":"Neue Entdeckung"},"fr":{"newBadge":"Nouvelle découverte"},"it":{"newBadge":"Nuova scoperta"}};
   var HERO_NOTE_COPY = {"es":[{"value":"8","label":"toques"},{"value":"<1","label":"minuto"},{"value":"10","label":"resultados"},{"value":"sin","label":"cuenta"}],"en":[{"value":"8","label":"taps"},{"value":"<1","label":"minute"},{"value":"10","label":"results"},{"value":"no","label":"sign-up"}],"de":[{"value":"8","label":"Klicks"},{"value":"<1","label":"Minute"},{"value":"10","label":"Ergebnisse"},{"value":"ohne","label":"Konto"}],"fr":[{"value":"8","label":"touches"},{"value":"<1","label":"minute"},{"value":"10","label":"résultats"},{"value":"sans","label":"compte"}],"it":[{"value":"8","label":"tap"},{"value":"<1","label":"minuto"},{"value":"10","label":"risultati"},{"value":"senza","label":"account"}]};
 var GROWTH_COPY = {
   es: { weeklyBadge: 'Descubrimiento de la semana', weeklyIntro: 'Una idea distinta del catálogo para salir de lo de siempre: {title}.', weeklyLink: 'Ver opciones en Amazon', weeklySimilar: 'Ver similares', weeklyPricePrefix: 'Precio orientativo', weeklyProductBadge: 'Producto consultado', installTitle: 'Llévate Regalazo contigo', installText: 'Instálalo para tener Regalazo a mano cuando vuelva a surgir un cumpleaños.', installButton: 'Instalar', installDismiss: 'Ahora no' },
@@ -326,11 +315,11 @@ Object.keys(ENHANCED_RESULT_COPY).forEach(function (language) {
   LANGUAGE_COPY[language].results.catalogLoading = CATALOG_LOADING_COPY[language] || CATALOG_LOADING_COPY.en;
 });
 var FEEDBACK_COPY = {
-  es: { owned: 'Ya lo tiene', notFit: 'No me encaja', saved: 'Anotado. Buscamos otra idea.', noMore: 'Hemos agotado las opciones más cercanas. Prueba a ampliar el presupuesto o dejar más abierto el estilo.' },
-  en: { owned: 'They already have it', notFit: 'Not a fit', saved: 'Got it. We’ll find another idea.', noMore: 'We have used the closest options. Try widening the budget or style.' },
-  de: { owned: 'Hat die Person schon', notFit: 'Passt nicht', saved: 'Verstanden. Wir suchen eine andere Idee.', noMore: 'Die passendsten Optionen sind ausgeschöpft. Öffne Budget oder Stil etwas weiter.' },
-  fr: { owned: 'La personne l’a déjà', notFit: 'Ça ne convient pas', saved: 'Compris. Nous cherchons une autre idée.', noMore: 'Nous avons épuisé les options les plus proches. Élargissez le budget ou le style.' },
-  it: { owned: 'Ce l’ha già', notFit: 'Non fa per lui/lei', saved: 'Ricevuto. Cerchiamo un’altra idea.', noMore: 'Abbiamo esaurito le opzioni più vicine. Prova ad ampliare budget o stile.' }
+  es: { change: 'Cambiar esta idea', saved: 'Anotado. Buscamos otra idea.', noMore: 'Hemos agotado las opciones más cercanas. Prueba a ampliar el presupuesto o dejar más abierto el estilo.' },
+  en: { change: 'Replace this idea', saved: 'Got it. We’ll find another idea.', noMore: 'We have used the closest options. Try widening the budget or style.' },
+  de: { change: 'Diese Idee ändern', saved: 'Verstanden. Wir suchen eine andere Idee.', noMore: 'Die passendsten Optionen sind ausgeschöpft. Öffne Budget oder Stil etwas weiter.' },
+  fr: { change: 'Changer cette idée', saved: 'Compris. Nous cherchons une autre idée.', noMore: 'Nous avons épuisé les options les plus proches. Élargissez le budget ou le style.' },
+  it: { change: 'Cambia questa idea', saved: 'Ricevuto. Cerchiamo un’altra idea.', noMore: 'Abbiamo esaurito le opzioni più vicine. Prova ad ampliare budget o stile.' }
 };
 var FIT_REASON_COPY = {
   es: { budget: 'Dentro de tu presupuesto', interest: 'Para {value}', relation: 'Para {value}', style: 'Estilo {value}', age: 'Adecuado para {value}', occasion: 'Para {value}', open: 'Selección abierta' },
@@ -479,6 +468,16 @@ var PRODUCT_COPY = {
     fallback: 'No hemos podido cargar una ficha concreta ahora; puedes abrir una búsqueda afinada y comparar las opciones disponibles en Amazon.',
     direct: 'Ver producto en Amazon',
     similar: 'Ver similares',
+    shareProduct: 'Compartir producto',
+    shareSearch: 'Compartir búsqueda',
+    shareHint: 'Compártelo por WhatsApp, X o Telegram.',
+    shareText: 'Mira esta idea de regalo en Regalazo: {title}',
+    shareSearchText: 'Mira esta búsqueda de regalo en Regalazo: {title}',
+    whatsapp: 'WhatsApp',
+    x: 'X',
+    telegram: 'Telegram',
+    copyLink: 'Copiar enlace',
+    copied: 'Enlace copiado.',
     badge: 'Producto concreto',
     price: 'precio en Amazon',
     updated: 'Consultado {time}',
@@ -491,6 +490,16 @@ var PRODUCT_COPY = {
     fallback: 'We could not load a specific product right now; you can open a focused search and compare the options available on Amazon.',
     direct: 'View product on Amazon',
     similar: 'See similar',
+    shareProduct: 'Share product',
+    shareSearch: 'Share search',
+    shareHint: 'Share it via WhatsApp, X or Telegram.',
+    shareText: 'Take a look at this gift idea on Regalazo: {title}',
+    shareSearchText: 'Take a look at this gift search on Regalazo: {title}',
+    whatsapp: 'WhatsApp',
+    x: 'X',
+    telegram: 'Telegram',
+    copyLink: 'Copy link',
+    copied: 'Link copied.',
     badge: 'Specific product',
     price: 'Amazon price',
     updated: 'Checked {time}',
@@ -503,6 +512,16 @@ var PRODUCT_COPY = {
     fallback: 'Eine konkrete Produktseite konnte gerade nicht geladen werden; du kannst eine passende Suche öffnen und die verfügbaren Optionen auf Amazon vergleichen.',
     direct: 'Produkt auf Amazon ansehen',
     similar: 'Ähnliche ansehen',
+    shareProduct: 'Produkt teilen',
+    shareSearch: 'Suche teilen',
+    shareHint: 'Über WhatsApp, X oder Telegram teilen.',
+    shareText: 'Diese Geschenkidee auf Regalazo ansehen: {title}',
+    shareSearchText: 'Diese Geschenksuche auf Regalazo ansehen: {title}',
+    whatsapp: 'WhatsApp',
+    x: 'X',
+    telegram: 'Telegram',
+    copyLink: 'Link kopieren',
+    copied: 'Link kopiert.',
     badge: 'Konkretes Produkt',
     price: 'Amazon-Preis',
     updated: 'Geprüft um {time}',
@@ -515,6 +534,16 @@ var PRODUCT_COPY = {
     fallback: 'Une fiche produit précise n’est pas disponible pour le moment ; vous pouvez ouvrir une recherche affinée et comparer les options sur Amazon.',
     direct: 'Voir le produit sur Amazon',
     similar: 'Voir similaires',
+    shareProduct: 'Partager le produit',
+    shareSearch: 'Partager la recherche',
+    shareHint: 'Partagez via WhatsApp, X ou Telegram.',
+    shareText: 'Découvrez cette idée cadeau sur Regalazo : {title}',
+    shareSearchText: 'Découvrez cette recherche de cadeaux sur Regalazo : {title}',
+    whatsapp: 'WhatsApp',
+    x: 'X',
+    telegram: 'Telegram',
+    copyLink: 'Copier le lien',
+    copied: 'Lien copié.',
     badge: 'Produit précis',
     price: 'prix Amazon',
     updated: 'Vérifié à {time}',
@@ -527,6 +556,16 @@ var PRODUCT_COPY = {
     fallback: 'Una scheda prodotto precisa non è disponibile in questo momento; puoi aprire una ricerca mirata e confrontare le opzioni su Amazon.',
     direct: 'Vedi prodotto su Amazon',
     similar: 'Vedi simili',
+    shareProduct: 'Condividi prodotto',
+    shareSearch: 'Condividi ricerca',
+    shareHint: 'Condividilo su WhatsApp, X o Telegram.',
+    shareText: 'Guarda questa idea regalo su Regalazo: {title}',
+    shareSearchText: 'Guarda questa ricerca di regali su Regalazo: {title}',
+    whatsapp: 'WhatsApp',
+    x: 'X',
+    telegram: 'Telegram',
+    copyLink: 'Copia link',
+    copied: 'Link copiato.',
     badge: 'Prodotto concreto',
     price: 'prezzo Amazon',
     updated: 'Verificato alle {time}',
@@ -792,15 +831,13 @@ var ANALYTICS_SAFE_PROPERTIES = {
   recommendations_refreshed: ['variant', 'mode'],
   gift_outbound_clicked: ['giftId', 'position', 'store', 'mode', 'linkType'],
   language_changed: ['from', 'to'],
-  share_clicked: ['mode', 'ideaCount'],
-  share_completed: ['method', 'mode'],
+  product_share_clicked: ['giftId', 'position', 'store', 'linkType'],
+  product_share_completed: ['giftId', 'position', 'store', 'linkType', 'method'],
   shared_result_opened: ['mode'],
   weekly_discovery_viewed: ['giftId'],
   weekly_discovery_clicked: ['giftId', 'store', 'linkType'],
   weekly_discovery_product_ready: ['giftId', 'linkType'],
   gift_impression: ['giftId', 'position'],
-  share_card_created: ['ideaCount'],
-  share_card_downloaded: ['ideaCount'],
   pwa_ready: [],
   pwa_install_prompt_viewed: [],
   pwa_install_prompted: [],
@@ -2046,7 +2083,6 @@ function renderResults(shouldCelebrate, preserveRecommendations, preservePositio
     '<div class="summary-chips" aria-label="' + escapeHtml(copy.results.chips) + '">' + summaryChips(state.answers) + '</div>' +
     '</div>' +
     '<div class="results-toolbar"><button class="button button-ghost" type="button" data-action="adjust">' + escapeHtml(copy.results.adjust) + '</button><button class="button button-ghost" type="button" data-action="refresh">' + escapeHtml(copy.results.refresh) + '</button></div>' +
-    '<aside class="results-share-card" aria-labelledby="share-card-title"><div class="share-card-copy"><span class="share-card-icon" aria-hidden="true">↗</span><div><strong id="share-card-title">' + escapeHtml(copy.results.shareCardTitle || copy.results.share) + '</strong><p>' + escapeHtml(copy.results.shareCardText || copy.results.shareText) + '</p></div></div><div class="share-card-actions"><button class="button button-primary" type="button" data-action="share">' + escapeHtml(copy.results.share) + '</button><button class="button button-ghost share-card-download" type="button" data-action="download-share-card">' + escapeHtml(shareActionCopy('download')) + '</button></div></aside>' +
     '<div class="gift-list">' + currentRecommendations.map(function (gift, index) {
       var localized = localizedGift(gift);
       var exactProduct = exactProductFor(gift, state.answers);
@@ -2064,7 +2100,9 @@ function renderResults(shouldCelebrate, preserveRecommendations, preservePositio
       var updatedMarkup = updatedTime ? '<span class="gift-price-updated">' + escapeHtml(interpolate(productCopy('updated'), { time: updatedTime })) + '</span>' : '';
       var primaryUrl = exactProduct ? exactProduct.detailPageURL : buildAmazonUrl(gift, state.answers);
       var primaryLabel = exactProduct ? productCopy('direct') : copy.results.link;
+      var primaryLinkType = exactProduct ? 'product' : 'search';
       var similarLink = exactProduct ? '<a class="gift-similar-link" href="' + escapeHtml(buildAmazonUrl(gift, state.answers)) + '" target="_blank" rel="sponsored nofollow noopener" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-store="' + escapeHtml(amazonDomain(state.answers.country || APP_CONFIG.defaultCountry)) + '" data-gift-link-type="similar">' + escapeHtml(productCopy('similar')) + ' <span aria-hidden="true">↗</span></a>' : '';
+      var shareMarkup = productShareMarkup(gift, exactProduct, index);
       return '<article class="' + cardClass + '" data-gift-card-id="' + escapeHtml(gift.id) + '" data-gift-card-position="' + String(index + 1) + '" style="--gift-index: ' + index + ';">' +
         (index === 0 ? '<p class="gift-badge">' + escapeHtml(copy.results.badge) + '</p>' : '') +
         '<div class="gift-card-top"><span class="gift-number">' + String(index + 1).padStart(2, '0') + '</span><span class="gift-icon" aria-hidden="true">' + gift.icon + '</span></div>' +
@@ -2075,7 +2113,7 @@ function renderResults(shouldCelebrate, preserveRecommendations, preservePositio
         '<p class="gift-buying-tip"><strong>' + escapeHtml(purchaseTip.label) + ':</strong> ' + escapeHtml(purchaseTip.text) + '</p>' +
         '<p class="gift-avoid-tip"><strong>' + escapeHtml(avoidTip.label) + ':</strong> ' + escapeHtml(avoidTip.text) + '</p>' +
         '<div class="gift-tags">' + tags + '</div>' +
-        '<div class="gift-card-actions"><a class="gift-link" href="' + escapeHtml(primaryUrl) + '" target="_blank" rel="sponsored nofollow noopener" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-store="' + escapeHtml(amazonDomain(state.answers.country || APP_CONFIG.defaultCountry)) + '" data-gift-link-type="product">' + escapeHtml(primaryLabel) + ' <span aria-hidden="true">↗</span></a>' + similarLink + '<div class="gift-feedback"><button class="gift-feedback-button" type="button" data-action="feedback" data-feedback="owned" data-gift-id="' + escapeHtml(gift.id) + '">' + escapeHtml(copy.results.owned) + '</button><button class="gift-feedback-button" type="button" data-action="feedback" data-feedback="not-fit" data-gift-id="' + escapeHtml(gift.id) + '">' + escapeHtml(copy.results.notFit) + '</button></div></div></article>';
+        '<div class="gift-card-actions"><a class="gift-link" href="' + escapeHtml(primaryUrl) + '" target="_blank" rel="sponsored nofollow noopener" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-store="' + escapeHtml(amazonDomain(state.answers.country || APP_CONFIG.defaultCountry)) + '" data-gift-link-type="' + primaryLinkType + '">' + escapeHtml(primaryLabel) + ' <span aria-hidden="true">↗</span></a><div class="gift-card-secondary-actions">' + similarLink + shareMarkup + '</div><div class="gift-feedback"><button class="gift-feedback-button" type="button" data-action="feedback" data-feedback="replace" data-gift-id="' + escapeHtml(gift.id) + '">' + escapeHtml(copy.results.change) + ' <span aria-hidden="true">↻</span></button></div></div></article>';
     }).join('') + '</div>' +
     '<p class="results-note">' + escapeHtml((productCountForCurrentResults() ? (productCountForCurrentResults() === currentRecommendations.length ? productCopy('exactDisclosure') : productCopy('mixedDisclosure')) : copy.results.note) + ' ' + matchRateDisclosure()) + ' ' + escapeHtml(catalogNote()) + '</p>' + (currentRecommendations.length < 10 ? '<p class="results-exhaustion">' + escapeHtml(copy.results.noMore) + '</p>' : '');
   hero.hidden = true;
@@ -2174,7 +2212,7 @@ function resetApp() {
 function recordClick(giftId, position, linkType) {
   var country = state.answers.country || APP_CONFIG.defaultCountry;
   var store = amazonDomain(country);
-  var safeLinkType = linkType === 'similar' ? 'similar' : 'product';
+  var safeLinkType = linkType === 'similar' || linkType === 'search' ? linkType : 'product';
   var consent = window.RegalazoAnalyticsCore ? window.RegalazoAnalyticsCore.getConsent() : analyticsConsentState;
   if (consent === 'granted') {
     try {
@@ -2201,6 +2239,130 @@ function buildShareUrl() {
   params.set('utm_medium', 'regalazo');
   params.set('utm_campaign', 'gift-selection');
   return window.location.origin + window.location.pathname + '?' + params.toString();
+}
+
+function recommendationById(giftId) {
+  for (var index = 0; index < currentRecommendations.length; index += 1) {
+    if (currentRecommendations[index] && currentRecommendations[index].id === giftId) return currentRecommendations[index];
+  }
+  return null;
+}
+
+function productShareData(gift, answers, position) {
+  var exactProduct = exactProductFor(gift, answers);
+  var localized = localizedGift(gift);
+  var title = exactProduct && exactProduct.title ? exactProduct.title : localized.title;
+  var linkType = exactProduct ? 'product' : 'search';
+  var url = exactProduct ? exactProduct.detailPageURL : buildAmazonUrl(gift, answers);
+  var text = interpolate(productCopy(exactProduct ? 'shareText' : 'shareSearchText'), { title: title });
+  return {
+    giftId: gift.id,
+    position: Number(position) || null,
+    store: amazonDomain((answers && answers.country) || APP_CONFIG.defaultCountry),
+    linkType: linkType,
+    title: title,
+    text: text,
+    url: url
+  };
+}
+
+function productShareChannelUrl(method, data) {
+  if (!data || !data.url) return '';
+  if (method === 'whatsapp') return 'https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url);
+  if (method === 'x') return 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(data.text) + '&url=' + encodeURIComponent(data.url);
+  if (method === 'telegram') return 'https://t.me/share/url?url=' + encodeURIComponent(data.url) + '&text=' + encodeURIComponent(data.text);
+  return '';
+}
+
+function productShareMarkup(gift, exactProduct, index) {
+  var menuId = 'gift-share-menu-' + String(index + 1);
+  var label = productCopy(exactProduct ? 'shareProduct' : 'shareSearch');
+  var data = productShareData(gift, state.answers, index + 1);
+  var channels = ['whatsapp', 'x', 'telegram'].map(function (method) {
+    return '<a class="gift-share-channel gift-share-channel-' + method + '" href="' + escapeHtml(productShareChannelUrl(method, data)) + '" target="_blank" rel="noopener noreferrer" data-action="share-channel" data-share-method="' + method + '" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-link-type="' + escapeHtml(data.linkType) + '">' + escapeHtml(productCopy(method)) + ' <span aria-hidden="true">↗</span></a>';
+  }).join('');
+  return '<div class="gift-share"><button class="gift-share-button" type="button" data-action="share-gift" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-link-type="' + escapeHtml(data.linkType) + '" aria-expanded="false" aria-controls="' + menuId + '">↗ <span>' + escapeHtml(label) + '</span></button><div id="' + menuId + '" class="gift-share-menu" hidden><p class="gift-share-hint">' + escapeHtml(productCopy('shareHint')) + '</p><div class="gift-share-options">' + channels + '</div><button class="gift-share-copy" type="button" data-action="copy-gift-link" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-link-type="' + escapeHtml(data.linkType) + '">' + escapeHtml(productCopy('copyLink')) + '</button></div></div>';
+}
+
+function closeGiftShareMenus(except) {
+  if (!results || !results.querySelectorAll) return;
+  Array.prototype.forEach.call(results.querySelectorAll('.gift-share-menu'), function (menu) {
+    if (menu === except) return;
+    menu.hidden = true;
+    var button = results.querySelector('[aria-controls="' + menu.id + '"]');
+    if (button) button.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function toggleGiftShareMenu(button) {
+  if (!button) return;
+  var menu = document.getElementById(button.getAttribute('aria-controls'));
+  if (!menu) return;
+  var open = menu.hidden;
+  closeGiftShareMenus(open ? menu : null);
+  menu.hidden = !open;
+  button.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function copyText(value) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    return navigator.clipboard.writeText(value).then(function () { return true; }).catch(function () { return false; });
+  }
+  return new Promise(function (resolve) {
+    var textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var copied = false;
+    try { copied = !!document.execCommand && document.execCommand('copy'); } catch (error) { copied = false; }
+    textarea.remove();
+    resolve(copied);
+  });
+}
+
+function productShareProperties(data, method) {
+  return { giftId: data.giftId, position: data.position, store: data.store, linkType: data.linkType, method: method };
+}
+
+function shareGift(button) {
+  var gift = recommendationById(button && button.getAttribute('data-gift-id'));
+  if (!gift) return;
+  var data = productShareData(gift, state.answers, button.getAttribute('data-gift-position'));
+  trackEvent('product_share_clicked', { giftId: data.giftId, position: data.position, store: data.store, linkType: data.linkType });
+  if (navigator.share && typeof navigator.share === 'function') {
+    navigator.share({ title: data.title + ' · Regalazo', text: data.text, url: data.url }).then(function () {
+      trackEvent('product_share_completed', productShareProperties(data, 'native'));
+    }).catch(function (error) {
+      if (error && error.name === 'AbortError') return;
+      toggleGiftShareMenu(button);
+    });
+    return;
+  }
+  toggleGiftShareMenu(button);
+}
+
+function shareGiftChannel(action) {
+  var gift = recommendationById(action && action.getAttribute('data-gift-id'));
+  var method = action && action.getAttribute('data-share-method');
+  if (!gift || !method) return;
+  var data = productShareData(gift, state.answers, action.getAttribute('data-gift-position'));
+  trackEvent('product_share_completed', productShareProperties(data, method));
+  closeGiftShareMenus(null);
+}
+
+function copyGiftLink(action) {
+  var gift = recommendationById(action && action.getAttribute('data-gift-id'));
+  if (!gift) return;
+  var data = productShareData(gift, state.answers, action.getAttribute('data-gift-position'));
+  copyText(data.url).then(function (copied) {
+    if (!copied) return;
+    showToast(productCopy('copied'));
+    trackEvent('product_share_completed', productShareProperties(data, 'clipboard'));
+    closeGiftShareMenus(null);
+  });
 }
 
 function isValidSharedValue(questionId, value) {
@@ -2235,227 +2397,6 @@ function readSharedVariant() {
   } catch (error) {
     return hashString(window.location.search);
   }
-}
-
-function buildShareMessage() {
-  var copy = currentCopy();
-  var gift = currentRecommendations[0];
-  var title = gift ? localizedGift(gift).title : copy.results.shareText;
-  return copy.results.shareText + ' ' + title + ' →';
-}
-
-function roundedCanvasRect(context, x, y, width, height, radius) {
-  var r = Math.min(radius, width / 2, height / 2);
-  context.beginPath();
-  context.moveTo(x + r, y);
-  context.lineTo(x + width - r, y);
-  context.quadraticCurveTo(x + width, y, x + width, y + r);
-  context.lineTo(x + width, y + height - r);
-  context.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
-  context.lineTo(x + r, y + height);
-  context.quadraticCurveTo(x, y + height, x, y + height - r);
-  context.lineTo(x, y + r);
-  context.quadraticCurveTo(x, y, x + r, y);
-  context.closePath();
-}
-
-function canvasTextLines(context, value, maxWidth, maxLines) {
-  var words = String(value || '').split(/\s+/).filter(Boolean);
-  var lines = [];
-  var line = '';
-  words.forEach(function (word) {
-    var candidate = line ? line + ' ' + word : word;
-    if (line && context.measureText(candidate).width > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = candidate;
-    }
-  });
-  if (line) lines.push(line);
-  if (lines.length > maxLines) {
-    lines = lines.slice(0, maxLines);
-    var last = lines[maxLines - 1] || '';
-    while (last && context.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
-    lines[maxLines - 1] = last.replace(/\s+$/, '') + '…';
-  }
-  return lines;
-}
-
-function drawCanvasLines(context, value, x, y, maxWidth, lineHeight, maxLines) {
-  var lines = canvasTextLines(context, value, maxWidth, maxLines);
-  lines.forEach(function (line, index) { context.fillText(line, x, y + index * lineHeight); });
-  return y + lines.length * lineHeight;
-}
-
-function buildShareCardBlob() {
-  return new Promise(function (resolve, reject) {
-    if (!document || !document.createElement || typeof URL === 'undefined') {
-      reject(new Error('share_card_unavailable'));
-      return;
-    }
-    var canvas = document.createElement('canvas');
-    if (!canvas || typeof canvas.getContext !== 'function' || typeof canvas.toBlob !== 'function') {
-      reject(new Error('share_card_unavailable'));
-      return;
-    }
-    canvas.width = 1200;
-    canvas.height = 1500;
-    var context = canvas.getContext('2d');
-    if (!context) {
-      reject(new Error('share_card_unavailable'));
-      return;
-    }
-    var background = context.createLinearGradient(0, 0, canvas.width, canvas.height);
-    background.addColorStop(0, '#fff9f2');
-    background.addColorStop(0.58, '#fff0eb');
-    background.addColorStop(1, '#eee9f8');
-    context.fillStyle = background;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = '#e46c57';
-    context.beginPath();
-    context.arc(1060, 150, 88, 0, Math.PI * 2);
-    context.fill();
-    context.globalAlpha = 0.18;
-    context.fillStyle = '#ffffff';
-    context.beginPath();
-    context.arc(1060, 150, 48, 0, Math.PI * 2);
-    context.fill();
-    context.globalAlpha = 1;
-
-    context.fillStyle = '#b64b3c';
-    context.font = '800 28px Arial, sans-serif';
-    context.letterSpacing = '4px';
-    context.fillText('REGALAZO', 86, 108);
-    context.letterSpacing = '0px';
-    context.fillStyle = '#29241f';
-    context.font = '800 74px Arial, sans-serif';
-    var titleBottom = drawCanvasLines(context, '10 ideas de regalo', 86, 230, 880, 82, 2);
-    context.fillStyle = '#756d65';
-    context.font = '400 31px Arial, sans-serif';
-    var introBottom = drawCanvasLines(context, 'Una selección pensada para encontrar algo que encaje de verdad.', 86, titleBottom + 42, 820, 45, 2);
-
-    var labels = [];
-    ['relation', 'occasion', 'budget'].forEach(function (key) {
-      if (state.answers && state.answers[key]) labels.push(getLabel(key, state.answers[key]));
-    });
-    if (labels.length) {
-      var labelX = 86;
-      var labelY = introBottom + 40;
-      context.font = '700 24px Arial, sans-serif';
-      labels.forEach(function (label) {
-        var width = context.measureText(label).width + 38;
-        roundedCanvasRect(context, labelX, labelY - 30, width, 46, 23);
-        context.fillStyle = '#dfe9dc';
-        context.fill();
-        context.fillStyle = '#5f5147';
-        context.fillText(label, labelX + 19, labelY);
-        labelX += width + 14;
-      });
-    }
-
-    var cardY = Math.max(introBottom + 132, 470);
-    var cardWidth = 1028;
-    var cardHeight = 220;
-    currentRecommendations.slice(0, 3).forEach(function (gift, index) {
-      var y = cardY + index * (cardHeight + 24);
-      roundedCanvasRect(context, 86, y, cardWidth, cardHeight, 28);
-      context.fillStyle = '#ffffff';
-      context.globalAlpha = 0.83;
-      context.fill();
-      context.globalAlpha = 1;
-      context.fillStyle = '#e46c57';
-      context.font = '800 28px Arial, sans-serif';
-      context.fillText(String(index + 1).padStart(2, '0'), 122, y + 60);
-      context.fillStyle = '#29241f';
-      context.font = '800 37px Arial, sans-serif';
-      drawCanvasLines(context, localizedGift(gift).title, 220, y + 64, 820, 44, 2);
-      context.fillStyle = '#b64b3c';
-      context.font = '700 25px Arial, sans-serif';
-      context.fillText('Mejor encaje', 220, y + 145);
-      context.fillStyle = '#756d65';
-      context.font = '400 23px Arial, sans-serif';
-      context.fillText('regalazo.xyz', 220, y + 183);
-    });
-
-    context.fillStyle = '#29241f';
-    context.font = '800 34px Arial, sans-serif';
-    context.fillText('Encuentra el tuyo en regalazo.xyz', 86, 1395);
-    context.fillStyle = '#756d65';
-    context.font = '400 22px Arial, sans-serif';
-    context.fillText('Gratis · sin cuenta · en 8 toques', 86, 1438);
-    context.fillStyle = '#b64b3c';
-    context.font = '800 28px Arial, sans-serif';
-    context.fillText('🎁', 1030, 1438);
-    canvas.toBlob(function (blob) {
-      if (!blob) {
-        reject(new Error('share_card_unavailable'));
-        return;
-      }
-      trackEvent('share_card_created', { ideaCount: currentRecommendations.length });
-      resolve(blob);
-    }, 'image/png');
-  });
-}
-
-function copyShareUrl(url, copy) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(function () {
-      showToast(copy.messages.copied);
-      trackEvent('share_completed', { method: 'clipboard', mode: state.recommendationMode || 'fit' });
-    }).catch(function () { showToast(copy.messages.copyHint); });
-  } else {
-    showToast(copy.messages.copyHint);
-  }
-}
-
-function downloadShareCard() {
-  var copy = currentCopy();
-  buildShareCardBlob().then(function (blob) {
-    var objectUrl = URL.createObjectURL(blob);
-    var link = document.createElement('a');
-    link.href = objectUrl;
-    link.download = 'regalazo-seleccion.png';
-    link.rel = 'noopener';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
-    trackEvent('share_card_downloaded', { ideaCount: currentRecommendations.length });
-    showToast(shareActionCopy('saved'));
-  }).catch(function () { showToast(shareActionCopy('unavailable')); });
-}
-
-function shareSelection() {
-  var copy = currentCopy();
-  var url = buildShareUrl();
-  trackEvent('share_clicked', { mode: state.recommendationMode || 'fit', ideaCount: currentRecommendations.length });
-  var shareData = { title: copy.results.share, text: buildShareMessage(), url: url };
-  var canShareFiles = false;
-  if (navigator.share && typeof navigator.canShare === 'function' && typeof File !== 'undefined') {
-    try { canShareFiles = navigator.canShare({ files: [new File([''], 'regalazo-test.png', { type: 'image/png' })] }); } catch (error) { canShareFiles = false; }
-  }
-  if (navigator.share && canShareFiles) {
-    buildShareCardBlob().then(function (blob) {
-      var file = new File([blob], 'regalazo-seleccion.png', { type: 'image/png' });
-      return navigator.share(Object.assign({}, shareData, { files: [file] }));
-    }).then(function () {
-      trackEvent('share_completed', { method: 'native-image', mode: state.recommendationMode || 'fit' });
-    }).catch(function (error) {
-      if (error && error.name === 'AbortError') return;
-      navigator.share(shareData).then(function () {
-        trackEvent('share_completed', { method: 'native', mode: state.recommendationMode || 'fit' });
-      }).catch(function () {});
-    });
-    return;
-  }
-  if (navigator.share) {
-    navigator.share(shareData).then(function () {
-      trackEvent('share_completed', { method: 'native', mode: state.recommendationMode || 'fit' });
-    }).catch(function () {});
-    return;
-  }
-  copyShareUrl(url, copy);
 }
 
 function findReplacementGift(giftId) {
@@ -2541,13 +2482,18 @@ results.addEventListener('click', function (event) {
     var actionName = action.getAttribute('data-action');
     if (actionName === 'adjust') showWizardAtLastStep();
     if (actionName === 'refresh') { state.variant += 1; trackEvent('recommendations_refreshed', { variant: state.variant, mode: state.recommendationMode || 'fit' }); renderResults(false); }
-    if (actionName === 'share') shareSelection();
-    if (actionName === 'download-share-card') downloadShareCard();
+    if (actionName === 'share-gift') shareGift(action);
+    if (actionName === 'share-channel') shareGiftChannel(action);
+    if (actionName === 'copy-gift-link') { event.preventDefault(); copyGiftLink(action); }
     if (actionName === 'feedback') replaceGift(action.getAttribute('data-gift-id'), action.getAttribute('data-feedback'));
     return;
   }
   var link = event.target.closest('[data-gift-id]');
   if (link) recordClick(link.getAttribute('data-gift-id'), link.getAttribute('data-gift-position'), link.getAttribute('data-gift-link-type'));
+});
+
+document.addEventListener('click', function (event) {
+  if (!event.target.closest('.gift-share')) closeGiftShareMenus(null);
 });
 
 document.querySelector('.brand').addEventListener('click', function (event) {

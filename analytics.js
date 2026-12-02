@@ -11,7 +11,7 @@
     token: '7a393adbe60cb8cd073e9aaf44263a33',
     scriptUrl: 'https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js',
     apiHost: 'https://api-eu.mixpanel.com',
-    version: 'growth-v5'
+    version: 'growth-v6'
   };
   var COPY = {
     es: { title: '¿Nos ayudas a mejorar Regalazo?', text: 'Solo si aceptas cargaremos Mixpanel para medir el uso y mejorar las recomendaciones. No guardamos nombres, emails, respuestas concretas ni texto libre.', accept: 'Aceptar analítica', reject: 'Ahora no', preferences: 'Preferencias de analítica', more: 'Más información' },
@@ -31,15 +31,13 @@
     recommendations_refreshed: ['variant', 'mode'],
     gift_outbound_clicked: ['giftId', 'position', 'store', 'mode', 'linkType'],
     language_changed: ['from', 'to'],
-    share_clicked: ['mode', 'ideaCount'],
-    share_completed: ['method', 'mode'],
+    product_share_clicked: ['giftId', 'position', 'store', 'linkType'],
+    product_share_completed: ['giftId', 'position', 'store', 'linkType', 'method'],
     shared_result_opened: ['mode'],
     weekly_discovery_viewed: ['giftId'],
     weekly_discovery_clicked: ['giftId', 'store', 'linkType'],
     weekly_discovery_product_ready: ['giftId', 'linkType'],
     gift_impression: ['giftId', 'position'],
-    share_card_created: ['ideaCount'],
-    share_card_downloaded: ['ideaCount'],
     pwa_ready: [],
     pwa_install_prompt_viewed: [],
     pwa_install_prompted: [],
@@ -54,6 +52,7 @@
   var queue = [];
   var ready = false;
   var loading = false;
+  var sdkLoaded = false;
   var pageViewTracked = false;
 
   function readConsent() {
@@ -112,8 +111,65 @@
     }
   }
 
+  // The CDN build expects the same small queueing stub used by Mixpanel's
+  // official install snippet. Without it, loading the bare library dynamically
+  // leaves window.mixpanel uninitialised in some browsers and no event can be
+  // sent even though the script itself loaded successfully.
+  function ensureMixpanelStub() {
+    var mixpanel = window.mixpanel || [];
+    if (mixpanel.__SV) {
+      window.mixpanel = mixpanel;
+      return mixpanel;
+    }
+
+    window.mixpanel = mixpanel;
+    mixpanel._i = [];
+    mixpanel.init = function (token, config, name) {
+      var target = mixpanel;
+      if (typeof name !== 'undefined') {
+        target = mixpanel[name] = [];
+      } else {
+        name = 'mixpanel';
+      }
+      target.people = target.people || [];
+      target.toString = function (noStub) {
+        var value = 'mixpanel';
+        if (name !== 'mixpanel') value += '.' + name;
+        if (!noStub) value += ' (stub)';
+        return value;
+      };
+      target.people.toString = function () { return target.toString(1) + '.people (stub)'; };
+      function defer(instance, method) {
+        var parts = method.split('.');
+        if (parts.length === 2) {
+          instance = instance[parts[0]];
+          method = parts[1];
+        }
+        instance[method] = function () {
+          instance.push([method].concat(Array.prototype.slice.call(arguments, 0)));
+        };
+      }
+      var methods = 'disable time_event track track_pageview track_links track_forms track_with_groups add_group set_group remove_group register register_once alias unregister identify name_tag set_config reset opt_in_tracking opt_out_tracking has_opted_in_tracking has_opted_out_tracking clear_opt_in_out_tracking start_batch_senders start_session_recording stop_session_recording people.set people.set_once people.unset people.increment people.append people.union people.track_charge people.clear_charges people.delete_user people.remove'.split(' ');
+      methods.forEach(function (method) { defer(target, method); });
+      target.get_group = function () {
+        var group = {};
+        var first = ['get_group'].concat(Array.prototype.slice.call(arguments, 0));
+        ['set', 'set_once', 'union', 'unset', 'remove', 'delete'].forEach(function (method) {
+          group[method] = function () {
+            var second = [method].concat(Array.prototype.slice.call(arguments, 0));
+            target.push([first, second]);
+          };
+        });
+        return group;
+      };
+      mixpanel._i.push([token, config, name]);
+    };
+    mixpanel.__SV = 1.2;
+    return mixpanel;
+  }
+
   function initialize() {
-    if (ready || !window.mixpanel || typeof window.mixpanel.init !== 'function') return ready;
+    if (ready || !sdkLoaded || !window.mixpanel || typeof window.mixpanel.init !== 'function') return ready;
     window.mixpanel.init(CONFIG.token, {
       api_host: CONFIG.apiHost,
       track_pageview: false,
@@ -133,13 +189,14 @@
 
   function load() {
     if (consent !== 'granted' || !CONFIG.token || ready || loading) return;
-    if (initialize()) return;
+    ensureMixpanelStub();
     loading = true;
     var script = document.createElement('script');
     script.async = true;
     script.src = CONFIG.scriptUrl;
     script.onload = function () {
       loading = false;
+      sdkLoaded = true;
       if (initialize()) track('analytics_loaded', {});
     };
     script.onerror = function () { loading = false; };

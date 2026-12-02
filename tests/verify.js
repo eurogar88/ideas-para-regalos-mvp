@@ -16,14 +16,15 @@ const applyLanguageStart = source.indexOf('function applyLanguage()');
 const engineStart = source.indexOf('function budgetFor(value)');
 const buildReasonStart = source.indexOf('function buildReason(gift, answers)');
 const shareStart = source.indexOf('function buildShareUrl()');
-const shareEnd = source.indexOf('function shareSelection()');
+const shareEnd = source.indexOf('function recommendationById(giftId)', shareStart);
+const shareReadStart = source.indexOf('function isValidSharedValue(questionId, value)', shareEnd);
 const replacementStart = source.indexOf('function findReplacementGift(giftId)');
 const replacementEnd = source.indexOf('function showToast(message)', replacementStart);
 
 assert.ok(languageStart > 0 && analyticsStart > languageStart && getQuestionStart > analyticsStart);
 assert.ok(applyLanguageStart > getQuestionStart && engineStart > applyLanguageStart);
 assert.ok(buildReasonStart > engineStart && shareStart > buildReasonStart && shareEnd > shareStart);
-assert.ok(replacementStart > shareEnd && replacementEnd > replacementStart);
+assert.ok(shareReadStart > shareEnd && replacementStart > shareReadStart && replacementEnd > replacementStart);
 
 function makeStorage() {
   const values = new Map();
@@ -70,6 +71,7 @@ const setup = [
   source.slice(getQuestionStart, applyLanguageStart),
   source.slice(engineStart, buildReasonStart),
   source.slice(shareStart, shareEnd),
+  source.slice(shareReadStart, replacementStart),
   source.slice(replacementStart, replacementEnd),
   'globalThis.__api = { GIFT_CATALOG, GIFT_RECIPES, state, currentRecommendations, rankGifts, rememberRecommendations, eligibleCatalogFor, giftClusterKey, buildShareUrl, buildAmazonUrl, readSharedAnswers, readSharedRecommendations, readSharedVariant, baseIdForRecommendationId, isGiftAgeCompatible, isGiftContextCompatible, findReplacementGift, compositionCount };'
 ].join('\n');
@@ -84,7 +86,7 @@ assert.ok(api.compositionCount() >= 5000, `expected at least 5000 compatible com
 assert.ok(new Set(api.GIFT_CATALOG.map((gift) => gift.id)).size >= 360, 'catalog ids must be unique');
 assert.ok(new Set(api.GIFT_CATALOG.map((gift) => gift.amazonQuery)).size >= 300, 'catalog needs at least 300 distinct product searches');
 assert.match(source, /Ver similares/, 'result cards need a similar-products search fallback');
-assert.match(source, /data-gift-link-type="product"/, 'result cards need product link attribution');
+assert.match(source, /primaryLinkType = exactProduct \? 'product' : 'search'/, 'product and fallback search links must have distinct attribution');
 assert.match(source, /data-gift-link-type="similar"/, 'result cards need similar-search attribution');
 assert.match(amazonFunctionSource, /AMAZON_CREATORS_CLIENT_SECRET/, 'Amazon secret must stay server-side');
 assert.match(amazonFunctionSource, /offersV2\.listings\.price/, 'Amazon function must request live offer prices');
@@ -168,6 +170,7 @@ api.currentRecommendations.splice(0, api.currentRecommendations.length, ...origi
 const shareUrl = api.buildShareUrl();
 context.window.location.search = new URL(shareUrl).search;
 const parsedAnswers = api.readSharedAnswers();
+assert.ok(parsedAnswers, 'older shared URLs should restore the saved profile');
 for (const key of ['relation', 'gender', 'age', 'occasion', 'budget', 'style', 'country']) {
   assert.equal(parsedAnswers[key], shareAnswers[key], `shared answer ${key} did not round-trip`);
 }

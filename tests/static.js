@@ -22,8 +22,8 @@ for (const file of htmlFiles) {
   const relative = path.relative(root, file);
   assert.match(html, /<html\s+lang="[a-z]{2}"/, `${relative} is missing a valid language`);
   assert.match(html, /\/theme\.js\?v=theme-1/, `${relative} is missing the theme runtime`);
-  assert.match(html, /\/analytics\.js\?v=analytics-6/, `${relative} is missing current shared analytics`);
-  assert.match(html, /styles\.css\?v=growth-ui-19/, `${relative} points to an old stylesheet`);
+  assert.match(html, /\/analytics\.js\?v=analytics-8/, `${relative} is missing current shared analytics`);
+  assert.match(html, /styles\.css\?v=growth-ui-20/, `${relative} points to an old stylesheet`);
   assert.doesNotMatch(html, /Tu elección|Yo elegiría|Compartir el reto|Compartir reto|radar/i, `${relative} contains retired product copy`);
   const structuredData = [...html.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
   for (const match of structuredData) {
@@ -58,25 +58,35 @@ assert.match(netlify, /from = "\/docs"[\s\S]*status = 404/);
 assert.match(netlify, /from = "\/tests\/\*"[\s\S]*status = 404/);
 assert.match(netlify, /from = "\/tests"[\s\S]*status = 404/);
 assert.match(netlify, /from = "\/\.git\/\*"[\s\S]*status = 404/);
+assert.match(netlify, /from = "\/index\.html"\n  to = "\/"\n  status = 301\n  force = true/);
+assert.match(netlify, /from = "\/\*\/index\.html"\n  to = "\/:splat\/"\n  status = 301\n  force = true/);
+
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+assert.equal(manifest.id, '/');
+assert.equal(manifest.start_url, '/?source=pwa');
+assert.ok(manifest.icons.some((icon) => icon.src === '/icon.svg'));
+for (const image of ['icon.svg', 'og-image.svg']) {
+  assert.match(fs.readFileSync(path.join(root, image), 'utf8'), /<svg\b/);
+}
 
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-assert.match(serviceWorker, /regalazo-shell-growth-v14/);
+assert.match(serviceWorker, /regalazo-shell-growth-v17/);
 assert.match(serviceWorker, /event\.request\.mode === 'navigate'/);
 assert.match(serviceWorker, /fetch\(event\.request\)/);
-assert.match(serviceWorker, /styles\.css\?v=growth-ui-19/);
-assert.match(serviceWorker, /app\.js\?v=growth-engine-21/);
-assert.match(serviceWorker, /analytics\.js\?v=analytics-6/);
+assert.match(serviceWorker, /styles\.css\?v=growth-ui-20/);
+assert.match(serviceWorker, /app\.js\?v=growth-engine-23/);
+assert.match(serviceWorker, /analytics\.js\?v=analytics-8/);
 
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 assert.match(app, /value: 'any', label: 'Cualquiera'/);
-assert.match(app, /data-feedback="owned"/);
-assert.match(app, /data-feedback="not-fit"/);
+assert.match(app, /data-feedback="replace"/);
+assert.doesNotMatch(app, /data-feedback="(?:owned|not-fit)"/);
 assert.match(app, /params\.set\('ideas'/);
 assert.match(app, /function affiliateTagFor/);
 assert.match(app, /rel="sponsored nofollow noopener"/);
-assert.match(app, /results-share-card/);
-assert.match(app, /data-action=\"download-share-card\"/);
-assert.match(app, /function buildShareCardBlob/);
+assert.match(app, /data-action="share-gift"/);
+assert.match(app, /data-action="copy-gift-link"/);
+assert.doesNotMatch(app, /data-action="download-share-card"/);
 assert.match(app, /weekly_discovery_product_ready/);
 assert.match(app, /gift_impression/);
 assert.match(app, /gift-avoid-tip/);

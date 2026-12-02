@@ -144,7 +144,13 @@ async function fetchToken(clientId, clientSecret, version) {
     })
   });
   var payload = await response.json().catch(function () { return {}; });
-  if (!response.ok || !payload.access_token) throw new Error('token_unavailable');
+  if (!response.ok || !payload.access_token) {
+    var tokenErrorCode = apiErrorCode(payload, 'token_unavailable');
+    var tokenError = new Error(tokenErrorCode);
+    tokenError.status = response.status;
+    tokenError.code = tokenErrorCode;
+    throw tokenError;
+  }
   tokenCache.set(cacheKey, {
     accessToken: payload.access_token,
     expiresAt: Date.now() + Math.max(300, Number(payload.expires_in || 3600) - 120) * 1000
@@ -188,7 +194,13 @@ async function searchItems(token, request, country, partnerTag) {
     body: JSON.stringify(payload)
   });
   var result = await response.json().catch(function () { return {}; });
-  if (!response.ok) throw new Error(apiErrorCode(result, 'amazon_api_error_' + response.status));
+  if (!response.ok) {
+    var apiFailureCode = apiErrorCode(result, 'amazon_api_error_' + response.status);
+    var apiFailure = new Error(apiFailureCode);
+    apiFailure.status = response.status;
+    apiFailure.code = apiFailureCode;
+    throw apiFailure;
+  }
   var items = result.searchResult && Array.isArray(result.searchResult.items) ? result.searchResult.items : [];
   return {
     rawCount: items.length,
@@ -235,6 +247,7 @@ export default async function handler(request, context) {
     var token = await fetchToken(clientId, clientSecret, version);
     var products = [];
     var failures = 0;
+    var ineligible = false;
     for (var index = 0; index < queries.length; index += 1) {
       try {
         var matches = await searchItems(token, queries[index], country, partnerTag);
@@ -242,8 +255,13 @@ export default async function handler(request, context) {
         if (product && !products.some(function (item) { return item.asin === product.asin; })) products.push(product);
       } catch (error) {
         failures += 1;
+        if (error && (error.status === 401 || error.status === 403 || error.code === 'AssociateNotEligible' || error.code === 'AccessDeniedException')) {
+          ineligible = true;
+          break;
+        }
       }
     }
+    if (ineligible) return json({ ok: false, error: 'amazon_api_ineligible', fallback: 'search', products: [] }, 503);
     if (!products.length) return json({ ok: false, error: failures === queries.length ? 'amazon_no_products' : 'amazon_partial_failure', products: [] }, 502);
     return json({
       ok: true,
@@ -254,6 +272,9 @@ export default async function handler(request, context) {
       refreshedAt: new Date().toISOString()
     });
   } catch (error) {
+    if (error && (error.status === 401 || error.status === 403 || error.code === 'AssociateNotEligible' || error.code === 'AccessDeniedException')) {
+      return json({ ok: false, error: 'amazon_api_ineligible', fallback: 'search', products: [] }, 503);
+    }
     return json({ ok: false, error: 'amazon_api_unavailable' }, 502);
   }
 }

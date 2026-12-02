@@ -1,23 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
-  <title id="title">Regalazo · Encuentra un regalo que encaje</title>
-  <desc id="desc">Ideas de regalos personalizadas en unos pocos toques</desc>
+  <title id="title">Regalazo — Ideas de regalos</title>
+  <desc id="desc">Encuentra un regalo de cumpleaños que encaje de verdad</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#fff9f2"/>
-      <stop offset=".58" stop-color="#fff0eb"/>
-      <stop offset="1" stop-color="#eee9f8"/>
+      <stop offset="1" stop-color="#f4eaf4"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ef7862"/>
+      <stop offset="1" stop-color="#bf4b3b"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
-  <circle cx="1040" cy="90" r="180" fill="#dfe9dc" opacity=".62"/>
-  <circle cx="110" cy="590" r="170" fill="#eee9f8" opacity=".7"/>
-  <rect x="78" y="74" width="70" height="70" rx="22" fill="#fff0eb"/>
-  <text x="113" y="124" text-anchor="middle" font-family="Arial, sans-serif" font-size="42">🎁</text>
-  <text x="174" y="122" fill="#29241f" font-family="Arial, sans-serif" font-size="34" font-weight="800">Regalazo</text>
-  <text x="80" y="224" fill="#b64b3c" font-family="Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="5">IDEAS DE REGALOS</text>
-  <text x="80" y="320" fill="#29241f" font-family="Arial, sans-serif" font-size="70" font-weight="900">Encuentra un regalo</text>
-  <text x="80" y="395" fill="#29241f" font-family="Arial, sans-serif" font-size="70" font-weight="900">que encaje de verdad.</text>
-  <text x="82" y="474" fill="#756d65" font-family="Arial, sans-serif" font-size="28">8 toques · menos de 1 minuto · 10 resultados · sin cuenta</text>
-  <rect x="80" y="526" width="270" height="48" rx="24" fill="#e46c57"/>
-  <text x="215" y="558" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="20" font-weight="800">regalazo gratis</text>
+  <circle cx="1035" cy="95" r="190" fill="#f6d9d0" opacity=".6"/>
+  <circle cx="1110" cy="560" r="250" fill="#dce9df" opacity=".65"/>
+  <rect x="82" y="74" width="78" height="78" rx="24" fill="#ffece3"/>
+  <text x="121" y="128" text-anchor="middle" font-size="42">🎁</text>
+  <text x="185" y="128" fill="#2b2420" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="700">Regalazo</text>
+  <text x="84" y="260" fill="#bf4b3b" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" letter-spacing="5">IDEAS PARA REGALOS</text>
+  <text x="84" y="345" fill="#2b2420" font-family="Arial, Helvetica, sans-serif" font-size="68" font-weight="700">Encuentra un regalo</text>
+  <text x="84" y="422" fill="#2b2420" font-family="Arial, Helvetica, sans-serif" font-size="68" font-weight="700">que encaje de verdad.</text>
+  <text x="86" y="492" fill="#756b64" font-family="Arial, Helvetica, sans-serif" font-size="28">10 ideas · pocos toques · sin cuenta</text>
+  <rect x="930" y="252" width="154" height="154" rx="36" fill="url(#accent)" transform="rotate(9 1007 329)"/>
+  <path fill="#fff9f2" d="M1008 288c-23-2-47-12-47-30 0-14 12-25 26-25 18 0 28 17 21 39 7-22 17-39 35-39 14 0 26 11 26 25 0 18-24 28-47 30h-14Zm0-14c4-13-1-26-14-26-7 0-12 5-12 11 0 9 13 14 26 15Zm14 0c13-1 26-6 26-15 0-6-5-11-12-11-13 0-18 13-14 26Z"/>
+  <path fill="#fff9f2" d="M1001 288h14v91h-14zM961 302h94v29h-94z"/>
 </svg>

@@ -371,14 +371,6 @@ a { color: inherit; }
 
 .results-toolbar { display: flex; flex-wrap: wrap; gap: 9px; margin: 4px 0 20px; }
 .results-toolbar .button { min-height: 42px; font-size: 0.8rem; }
-.results-share-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 20px; padding: 14px; border: 1px solid rgba(228, 108, 87, 0.24); border-radius: 18px; background: linear-gradient(135deg, rgba(255, 240, 235, 0.82), rgba(238, 233, 248, 0.66)); }
-.share-card-copy { display: flex; min-width: 0; align-items: center; gap: 10px; }
-.share-card-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 12px; color: #fff; background: var(--coral); font-size: 1.15rem; font-weight: 900; }
-.share-card-copy strong { display: block; font-size: 0.82rem; }
-.share-card-copy p { margin: 3px 0 0; color: var(--muted); font-size: 0.7rem; line-height: 1.35; }
-.share-card-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 7px; }
-.results-share-card .button { flex: 0 0 auto; min-height: 38px; padding: 0 13px; font-size: 0.72rem; }
-.share-card-download { border: 1px solid rgba(228, 108, 87, 0.18); }
 
 .gift-list { display: grid; gap: 12px; }
 .gift-card {
@@ -1129,6 +1121,103 @@ body {
   margin-top: 0;
 }
 
+.gift-card-secondary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.gift-share {
+  position: relative;
+  min-width: 0;
+}
+
+.gift-share-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--coral-dark);
+  background: transparent;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gift-share-button:hover,
+.gift-share-button:focus-visible,
+.gift-share-button[aria-expanded="true"] {
+  background: var(--coral-soft);
+}
+
+.gift-share-button:focus-visible,
+.gift-share-channel:focus-visible,
+.gift-share-copy:focus-visible {
+  outline: 3px solid rgba(228, 108, 87, 0.28);
+  outline-offset: 2px;
+}
+
+.gift-share-menu {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: calc(100% + 7px);
+  width: min(260px, calc(100vw - 52px));
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 12px 28px rgba(92, 61, 39, 0.14);
+}
+
+.gift-share-hint {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.gift-share-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gift-share-channel,
+.gift-share-copy {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--coral-dark);
+  background: rgba(255, 255, 255, 0.78);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gift-share-channel:hover,
+.gift-share-copy:hover {
+  border-color: rgba(228, 108, 87, 0.46);
+  background: var(--coral-soft);
+}
+
+.gift-share-copy {
+  width: 100%;
+  margin-top: 7px;
+}
+
 .gift-fit-highlights {
   display: flex;
   flex-wrap: wrap;
@@ -1326,9 +1415,6 @@ body.analytics-consent-visible .pwa-prompt { bottom: calc(max(12px, env(safe-are
 
 @media (max-width: 520px) {
   .weekly-discovery { margin-right: 0; margin-left: 0; }
-  .results-share-card { align-items: stretch; flex-direction: column; }
-  .results-share-card .button { width: 100%; }
-  .share-card-actions { display: grid; grid-template-columns: 1fr; }
   .privacy-choice-banner { grid-template-columns: 1fr; gap: 8px; padding: 11px 12px; }
   .analytics-consent-actions { justify-content: flex-end; }
   .pwa-prompt { right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: 12px; grid-template-columns: 30px minmax(0, 1fr) auto auto; padding: 8px; }
@@ -1367,8 +1453,7 @@ html[data-theme="dark"] .gift-card,
 html[data-theme="dark"] .seo-card,
 html[data-theme="dark"] .guide-card,
 html[data-theme="dark"] .guide-list li,
-html[data-theme="dark"] .faq-item,
-html[data-theme="dark"] .results-share-card {
+html[data-theme="dark"] .faq-item {
   background: rgba(34, 29, 26, 0.92);
   border-color: var(--line);
 }
@@ -1395,6 +1480,9 @@ html[data-theme="dark"] .gift-card-featured .gift-link:hover { background: #ffd0
 html[data-theme="dark"] .gift-product-media { background: rgba(255, 248, 241, 0.94); border-color: rgba(239, 120, 98, 0.24); }
 html[data-theme="dark"] .gift-product-badge { color: #5f5147; background: rgba(255, 253, 249, 0.94); }
 html[data-theme="dark"] .gift-similar-link { color: var(--coral-dark); }
+html[data-theme="dark"] .gift-share-menu { background: #2a211e; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32); }
+html[data-theme="dark"] .gift-share-channel,
+html[data-theme="dark"] .gift-share-copy { background: #302823; border-color: var(--line); }
 html[data-theme="dark"] .amazon-products-status-ready { color: #a8d0a8; }
 html[data-theme="dark"] .seo-content { border-top-color: var(--line); }
 html[data-theme="dark"] .faq-item[open] { background: #2a211e; border-color: rgba(239, 120, 98, 0.48); }
@@ -1404,7 +1492,6 @@ html[data-theme="dark"] .legal-meta,
 html[data-theme="dark"] .keyboard-hint,
 html[data-theme="dark"] .breadcrumbs { color: #a9988d; }
 html[data-theme="dark"] .campaign-note { color: #f1a08d; background: rgba(77, 43, 38, 0.66); border-color: rgba(239, 120, 98, 0.32); }
-html[data-theme="dark"] .results-share-card { background: linear-gradient(135deg, rgba(77, 43, 38, 0.66), rgba(54, 44, 67, 0.72)); border-color: rgba(239, 120, 98, 0.36); }
 html[data-theme="dark"] .weekly-discovery { background: linear-gradient(135deg, rgba(42, 60, 48, 0.9), rgba(37, 31, 28, 0.92) 62%, rgba(51, 45, 67, 0.9)); border-color: rgba(112, 157, 119, 0.35); }
 html[data-theme="dark"] .pwa-prompt { background: rgba(34, 29, 26, 0.97); border-color: rgba(239, 120, 98, 0.38); box-shadow: 0 14px 38px rgba(0, 0, 0, 0.42); }
 html[data-theme="dark"] .privacy-choice-banner { background: rgba(34, 29, 26, 0.98); border-color: rgba(239, 120, 98, 0.38); box-shadow: 0 14px 38px rgba(0, 0, 0, 0.42); }

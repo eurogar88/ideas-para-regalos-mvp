@@ -1,47 +1,62 @@
-'use strict';
-
 (function () {
+  'use strict';
+
   var STORAGE_KEY = 'regalazo-theme-v1';
   var root = document.documentElement;
+  var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  function systemTheme() {
+  function preferredTheme() {
     try {
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    } catch (error) {
-      return 'light';
-    }
-  }
-
-  function readTheme() {
-    try {
-      var stored = localStorage.getItem(STORAGE_KEY);
+      var stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored === 'dark' || stored === 'light') return stored;
-    } catch (error) {}
-    return root.getAttribute('data-theme') || systemTheme();
-  }
-
-  function applyTheme(theme) {
-    var activeTheme = theme === 'dark' ? 'dark' : 'light';
-    root.setAttribute('data-theme', activeTheme);
-    var dark = activeTheme === 'dark';
-    var toggles = document.querySelectorAll('[data-theme-toggle]');
-    for (var index = 0; index < toggles.length; index += 1) {
-      toggles[index].textContent = dark ? '☀' : '☾';
-      toggles[index].setAttribute('aria-label', dark ? 'Activar modo claro' : 'Activar modo oscuro');
-      toggles[index].setAttribute('title', dark ? 'Activar modo claro' : 'Activar modo oscuro');
-      toggles[index].setAttribute('aria-pressed', String(dark));
+    } catch (error) {
+      // Private browsing can make localStorage unavailable; system preference still works.
     }
-    var themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content', dark ? '#161311' : '#fff9f2');
+    return media && media.matches ? 'dark' : 'light';
   }
 
-  applyTheme(readTheme());
+  function applyTheme(theme, persist) {
+    var isDark = theme === 'dark';
+    root.setAttribute('data-theme', isDark ? 'dark' : 'light');
 
-  document.addEventListener('click', function (event) {
-    var toggle = event.target.closest('[data-theme-toggle]');
-    if (!toggle) return;
-    var nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem(STORAGE_KEY, nextTheme); } catch (error) {}
-    applyTheme(nextTheme);
-  });
+    var themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content', isDark ? '#171311' : '#fff9f2');
+
+    var toggle = document.querySelector('[data-theme-toggle]');
+    if (toggle) {
+      toggle.textContent = isDark ? '☀' : '☾';
+      toggle.setAttribute('aria-pressed', String(isDark));
+      toggle.setAttribute('aria-label', isDark ? 'Activar modo claro' : 'Activar modo oscuro');
+      toggle.setAttribute('title', isDark ? 'Activar modo claro' : 'Activar modo oscuro');
+    }
+
+    if (persist) {
+      try { window.localStorage.setItem(STORAGE_KEY, isDark ? 'dark' : 'light'); } catch (error) { /* no-op */ }
+    }
+  }
+
+  function init() {
+    applyTheme(root.getAttribute('data-theme') || preferredTheme(), false);
+
+    var toggle = document.querySelector('[data-theme-toggle]');
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+      });
+    }
+
+    if (media) {
+      var onSystemThemeChange = function (event) {
+        try {
+          if (window.localStorage.getItem(STORAGE_KEY)) return;
+        } catch (error) { /* follow the system when storage is unavailable */ }
+        applyTheme(event.matches ? 'dark' : 'light', false);
+      };
+      if (media.addEventListener) media.addEventListener('change', onSystemThemeChange);
+      else if (media.addListener) media.addListener(onSystemThemeChange);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 }());

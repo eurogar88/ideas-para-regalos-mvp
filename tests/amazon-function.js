@@ -8,6 +8,7 @@ async function main() {
   const originalFetch = globalThis.fetch;
   const originalNetlify = globalThis.Netlify;
   const calls = [];
+  let canSearch = true;
   const env = {
     AMAZON_CREATORS_CLIENT_ID: 'unit-client',
     AMAZON_CREATORS_CLIENT_SECRET: 'unit-secret',
@@ -20,6 +21,9 @@ async function main() {
     calls.push({ url: String(url), options });
     if (String(url).includes('/auth/o2/token')) {
       return new Response(JSON.stringify({ access_token: 'unit-token', expires_in: 3600 }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (!canSearch) {
+      return Response.json({ errors: [{ code: 'AssociateNotEligible' }] }, { status: 403 });
     }
     return new Response(JSON.stringify({
       searchResult: {
@@ -60,7 +64,23 @@ async function main() {
     assert.equal(requestPayload.marketplace, 'www.amazon.es');
     assert.equal(requestPayload.maxPrice, 4000);
 
-    console.log('PASS: Amazon product function method, auth, marketplace, price, image and URL validation');
+    canSearch = false;
+    const unavailable = await module.default(new Request('https://regalazo.xyz/api/amazon-products', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        country: 'ES',
+        queries: [
+          { id: 'gift-1', query: 'cafetera portátil', maxPrice: 40 },
+          { id: 'gift-2', query: 'taza térmica', maxPrice: 40 }
+        ]
+      })
+    }), { ip: 'unit-ineligible' });
+    assert.equal(unavailable.status, 503);
+    assert.deepEqual(await unavailable.json(), { ok: false, error: 'amazon_api_ineligible', fallback: 'search', products: [] });
+    assert.equal(calls.length, 3, 'an access denial should stop subsequent product lookups');
+
+    console.log('PASS: Amazon product function method, auth, marketplace, price, image, URL validation and access-denied fallback');
   } finally {
     globalThis.fetch = originalFetch;
     globalThis.Netlify = originalNetlify;
