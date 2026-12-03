@@ -13,7 +13,8 @@ var APP_CONFIG = Object.freeze({
   discoveryRotationDays: 7,
   catalogBaseCount: 390,
   knownCompositionCount: 6904,
-  catalogScript: '/catalog.js?v=catalog-2'
+  catalogScript: '/catalog.js?v=catalog-2',
+  giftTypesScript: '/gift-types.js?v=gift-types-1'
 });
 
 var QUESTIONS = [
@@ -150,6 +151,8 @@ var COMPOSITION_COUNT = APP_CONFIG.knownCompositionCount;
 var catalogReady = GIFT_CATALOG.length > 0;
 var catalogLoadPromise = null;
 var catalogScriptElement = null;
+var giftTypesReady = Boolean(window.RegalazoGiftTypes);
+var giftTypesLoadPromise = null;
 
 function makeOptionCopy(label, detail) {
   return { label: label, detail: detail || '' };
@@ -695,6 +698,7 @@ var currentRecommendations = [];
 var currentAmazonProducts = Object.create(null);
 var amazonLookupController = null;
 var amazonSeenByCountry = new Map();
+var amazonSeenTypesByCountry = new Map();
 var amazonQueryPages = new Map();
 var amazonRetryAt = new Map();
 var amazonProductStatus = 'idle';
@@ -762,9 +766,30 @@ function installCatalog() {
   return GIFT_CATALOG;
 }
 
+function ensureGiftTypes() {
+  if (giftTypesReady) return Promise.resolve();
+  if (giftTypesLoadPromise) return giftTypesLoadPromise;
+  giftTypesLoadPromise = new Promise(function (resolve) {
+    var settle = function () {
+      giftTypesReady = true;
+      window.clearTimeout(timeout);
+      resolve();
+    };
+    var timeout = window.setTimeout(settle, 1800);
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = APP_CONFIG.giftTypesScript;
+    script.onload = settle;
+    script.onerror = settle;
+    document.head.appendChild(script);
+  });
+  return giftTypesLoadPromise;
+}
+
 function ensureCatalog() {
-  if (catalogReady) return Promise.resolve(GIFT_CATALOG);
-  if (catalogLoadPromise) return catalogLoadPromise;
+  var discovery = ensureGiftTypes();
+  if (catalogReady) return discovery.then(function () { return GIFT_CATALOG; });
+  if (catalogLoadPromise) return discovery.then(function () { return catalogLoadPromise; });
   catalogLoadPromise = new Promise(function (resolve, reject) {
     if (window.RegalazoCatalog && Array.isArray(window.RegalazoCatalog.gifts)) {
       try { resolve(installCatalog()); } catch (error) { reject(error); }
@@ -786,7 +811,7 @@ function ensureCatalog() {
     catalogLoadPromise = null;
     throw error;
   });
-  return catalogLoadPromise;
+  return Promise.all([catalogLoadPromise, discovery]).then(function (parts) { return parts[0]; });
 }
 
 function scheduleCatalogWarmup() {
@@ -863,8 +888,14 @@ function localizedGift(gift) {
   var baseId = gift.baseId || gift.id;
   var recipe = gift._recipe;
   var angle = recipe && recipe.copy ? (recipe.copy[state.language] || recipe.copy.es) : '';
+  var title = titles[baseId] || (gift.titles && gift.titles[state.language]) || gift.title;
+  if (gift.discoveryKind === 'profile') {
+    title = interpolate(DISCOVERY_COPY[state.language].broad, { interest: getLabel('interests', gift.interests[0]).toLowerCase() });
+    var angleLabel = gift.discoveryAngle === 'occasion' ? getLabel('occasion', state.answers.occasion) : DISCOVERY_COPY[state.language][gift.discoveryAngle];
+    if (angleLabel) title += ' · ' + angleLabel.toLowerCase();
+  }
   return {
-    title: titles[baseId] || (gift.titles && gift.titles[state.language]) || gift.title,
+    title: title,
     tags: gift.tags,
     reason: gift.reason,
     angle: angle || '',
@@ -1399,7 +1430,7 @@ function renderQuestion() {
 
 function render() {
   if (state.step >= QUESTIONS.length) {
-    if (!catalogReady) {
+    if (!catalogReady || !giftTypesReady) {
       hero.hidden = true;
       wizard.hidden = true;
       trustStrip.hidden = true;
@@ -1407,7 +1438,7 @@ function render() {
       results.hidden = false;
       results.innerHTML = '<div class="catalog-loading" role="status" aria-live="polite"><span class="catalog-loading-mark" aria-hidden="true">✦</span><p>' + escapeHtml((currentCopy().results || {}).catalogLoading || 'Preparing your ideas…') + '</p></div>';
       ensureCatalog().then(function () {
-        if (state.step >= QUESTIONS.length) renderResults();
+        if (state.step >= QUESTIONS.length) render();
       }).catch(function () {
         state.step = QUESTIONS.length - 1;
         hero.hidden = false;
@@ -1418,6 +1449,11 @@ function render() {
         renderQuestion();
       });
       return;
+    }
+    if (state.fromSharedUrl) {
+      sharedRecommendations = readSharedRecommendations(state.answers, state.variant);
+      state.fromSharedUrl = false;
+      trackEvent('shared_result_opened', { mode: state.recommendationMode });
     }
     renderResults();
     return;
@@ -1742,6 +1778,7 @@ function eligibleCatalogFor(answers) {
 }
 
 function resolveRecommendationId(id, answers, variant) {
+  if (/^(?:type|profile)-/.test(id)) return restoreDiscoveryGift(id, answers);
   var parts = String(id || '').split('::');
   var baseId = parts[0];
   var recipeId = parts[1] || 'smart-fit';
@@ -1958,6 +1995,154 @@ function rankGifts(answers, variant) {
   return selected.slice(0, 10).map(function (item) { return item.gift; });
 }
 
+var DISCOVERY_COPY = {
+  es: { badge: 'Explorar', broad: 'Otras ideas sobre {interest}', reason: 'Para regalarle algo relacionado con {interest}.', cap: 'Hasta {amount}', category: 'Tipo: {label}', gift: 'regalo', child: 'infantil', compact: 'pequeño', shared: 'para compartir', practical: 'práctico', kit: 'kit', original: 'original', discovery: 'para iniciarse' },
+  en: { badge: 'Explore', broad: 'More ideas for {interest}', reason: 'An idea based on their interest in {interest}.', cap: 'Up to {amount}', category: 'Type: {label}', gift: 'gift', child: 'for kids', compact: 'small', shared: 'to share', practical: 'practical', kit: 'kit', original: 'unusual', discovery: 'starter' },
+  de: { badge: 'Entdecken', broad: 'Weitere Ideen für {interest}', reason: 'Eine Idee rund um das Interesse an {interest}.', cap: 'Bis {amount}', category: 'Typ: {label}', gift: 'Geschenk', child: 'für Kinder', compact: 'klein', shared: 'gemeinsam', practical: 'praktisch', kit: 'Set', original: 'originell', discovery: 'Einsteiger' },
+  fr: { badge: 'Explorer', broad: 'Plus d’idées autour de {interest}', reason: 'Une idée qui rejoint son intérêt pour {interest}.', cap: 'Jusqu’à {amount}', category: 'Type : {label}', gift: 'cadeau', child: 'enfant', compact: 'petit', shared: 'à partager', practical: 'pratique', kit: 'kit', original: 'original', discovery: 'pour débuter' },
+  it: { badge: 'Esplora', broad: 'Altre idee su {interest}', reason: 'Un’idea legata al suo interesse per {interest}.', cap: 'Fino a {amount}', category: 'Tipo: {label}', gift: 'regalo', child: 'bambini', compact: 'piccolo', shared: 'da condividere', practical: 'pratico', kit: 'kit', original: 'originale', discovery: 'per iniziare' }
+};
+
+var DISCOVERY_DEPARTMENTS = {
+  tech: 'Electronics', sport: 'SportsAndOutdoors', food: 'GroceryAndGourmetFood',
+  travel: 'Luggage', beauty: 'Beauty', books: 'Books', gaming: 'ToysAndGames',
+  music: 'MusicalInstruments', home: 'HomeAndKitchen', creative: 'All'
+};
+
+function discoveryLanguageFor(country) {
+  return { ES: 'es', DE: 'de', FR: 'fr', IT: 'it' }[country] || 'en';
+}
+
+function discoveryInterests(answers) {
+  var interests = selectedInterests(answers);
+  if (interests.length) return interests;
+  if (answers.age === 'child') return ['gaming', 'creative', 'books'];
+  if (answers.relation === 'coworker' || answers.occasion === 'secret-santa') return ['books', 'food', 'home', 'gaming', 'creative', 'tech'];
+  if (answers.relation === 'parent') return ['home', 'food', 'books', 'creative', 'travel'];
+  return Object.keys(DISCOVERY_DEPARTMENTS);
+}
+
+function categoryInterestsFor(answers, primary) {
+  return answers.age === 'child' ? Array.from(new Set(primary.concat(['gaming', 'creative', 'books']))) : primary;
+}
+
+function discoveryAngles(answers) {
+  var angles = ['practical', 'original', 'kit', 'discovery'];
+  if (budgetFor(answers.budget).max <= 20) angles.push('compact');
+  if (answers.occasion === 'christmas' || answers.occasion === 'reyes' || answers.style === 'fun') angles.push('shared');
+  if (answers.occasion && answers.occasion !== 'any') angles.push('occasion');
+  return angles;
+}
+
+function discoveryGift(answers, interest, type, angle) {
+  var locale = discoveryLanguageFor(answers.country || APP_CONFIG.defaultCountry);
+  var copy = DISCOVERY_COPY[locale];
+  var child = answers.age === 'child';
+  var languages = type ? window.RegalazoGiftTypes.languages : [];
+  var titles = type ? Object.fromEntries(languages.map(function (language, index) { return [language, type.names[index]]; })) : {};
+  var label = titles[locale] || titles.es;
+  var query = label ? [label, child ? copy.child : ''].filter(Boolean).join(' ') : '';
+  if (!type) {
+    var questions = LANGUAGE_COPY[locale].questions;
+    var topic = questions.interests.options[interest].label.toLowerCase();
+    var refinement = angle === 'occasion' ? questions.occasion.options[answers.occasion].label.toLowerCase() : copy[angle];
+    query = [copy.gift, topic, child ? copy.child : '', refinement].filter(Boolean).join(' ');
+  }
+  return {
+    id: type ? 'type-' + type.id : 'profile-' + interest + '-' + angle,
+    title: type ? titles.es || type.names[0] : '',
+    titles: titles,
+    interests: [interest],
+    amazonQuery: query,
+    tags: [],
+    icon: '✦',
+    discovery: true,
+    discoveryKind: type ? 'taxonomy' : 'profile',
+    discoveryAngle: angle,
+    discoveryDepartment: child ? (interest === 'books' ? 'Books' : 'ToysAndGames') : (!type || interest === 'food' || interest === 'books' ? 'All' : DISCOVERY_DEPARTMENTS[interest]),
+    discoveryChild: child
+  };
+}
+
+function compatibleDiscoveryInterest(type, answers, interests, cap) {
+  if (answers.age === 'child' && !type.forChildren) return '';
+  if ((cap <= 15 && !type.compact) || (cap <= 40 && type.bulky)) return '';
+  return interests.find(function (interest) { return type.interests.includes(interest); }) || '';
+}
+
+function restoreDiscoveryGift(id, answers) {
+  var interests = discoveryInterests(answers);
+  if (id.startsWith('type-')) {
+    var data = window.RegalazoGiftTypes;
+    var type = data && Array.isArray(data.types) && data.types.find(function (item) { return item.id === id.slice(5); });
+    var interest = type && compatibleDiscoveryInterest(type, answers, categoryInterestsFor(answers, interests), budgetFor(answers.budget).max);
+    return interest ? discoveryGift(answers, interest, type) : null;
+  }
+  var match = id.match(/^profile-([a-z]+)-([a-z]+)$/);
+  return match && interests.includes(match[1]) && discoveryAngles(answers).includes(match[2]) ? discoveryGift(answers, match[1], null, match[2]) : null;
+}
+
+function discoverGiftIdeas(answers, variant, limit, blockedQueries) {
+  var interested = discoveryInterests(answers);
+  var categoryInterests = categoryInterestsFor(answers, interested);
+  var active = new Set(state.lastRecommendationIds || []);
+  var recentQueries = new Set(state.lastRecommendationQueries || []);
+  var seen = new Set(seenIdsFor(answers));
+  var skipped = new Set(state.dismissedBaseIds || []);
+  var queries = new Set(blockedQueries || []);
+  var data = window.RegalazoGiftTypes;
+  var categories = data && Array.isArray(data.types) ? data.types : [];
+  var cap = budgetFor(answers.budget).max;
+  var neutral = answers.relation === 'coworker' || answers.occasion === 'secret-santa';
+  var shared = answers.style === 'fun' || answers.occasion === 'christmas' || answers.occasion === 'reyes';
+  var seed = profileKeyFor(answers) + '|' + variant;
+  var selected = [];
+  var ranked = categories.flatMap(function (type) {
+    var interest = compatibleDiscoveryInterest(type, answers, categoryInterests, cap);
+    if (!interest) return [];
+    var gift = discoveryGift(answers, interest, type);
+    if (skipped.has(gift.id) || queries.has(gift.amazonQuery.toLowerCase())) return [];
+    var score = (hashString(seed + '|' + gift.id) % 40) + (type.social && shared ? 11 : 0) + (interested.includes(interest) ? 45 : 0) +
+      (type.compact && (neutral || cap <= 40 || answers.style === 'useful') ? 8 : 0) +
+      (seen.has(gift.id) ? -55 : 0) + (active.has(gift.id) || recentQueries.has(gift.amazonQuery.toLowerCase()) ? -100 : 0);
+    return [{ gift: gift, score: score }];
+  });
+  ranked.sort(function (a, b) { return b.score - a.score; });
+  function add(gift) {
+    var key = gift.amazonQuery.toLowerCase();
+    if (selected.length >= limit || skipped.has(gift.id) || queries.has(key)) return;
+    queries.add(key);
+    selected.push(gift);
+  }
+  // Keep room for an unrestricted keyword search that can reveal more types from Amazon.
+  ranked.forEach(function (item) { if (selected.length < limit - 1) add(item.gift); });
+  var broad = discoveryAngles(answers).flatMap(function (angle) {
+    return interested.map(function (interest) {
+      var gift = discoveryGift(answers, interest, null, angle);
+      var score = (hashString(seed + '|' + gift.id) % 40) + (angle === 'occasion' ? 8 : 0) +
+        (seen.has(gift.id) ? -55 : 0) + (active.has(gift.id) || recentQueries.has(gift.amazonQuery.toLowerCase()) ? -100 : 0);
+      return { gift: gift, score: score };
+    });
+  });
+  broad.sort(function (a, b) { return b.score - a.score; });
+  broad.forEach(function (item) { add(item.gift); });
+  ranked.forEach(function (item) { add(item.gift); });
+  return selected;
+}
+
+function recommendationBatch(answers, variant) {
+  var editorial = rankGifts(answers, variant);
+  var block = editorial.map(function (gift) { return gift.amazonQuery.toLowerCase(); });
+  var discovery = discoverGiftIdeas(answers, variant, Math.max(4, 10 - editorial.length), block);
+  var stable = editorial.slice(0, 10 - discovery.length);
+  var mixed = [];
+  for (var index = 0; index < Math.max(stable.length, discovery.length); index += 1) {
+    if (stable[index]) mixed.push(stable[index]);
+    if (discovery[index]) mixed.push(discovery[index]);
+  }
+  return mixed;
+}
+
 function amazonDomain(country) {
   return ({ ES: 'amazon.es', US: 'amazon.com', GB: 'amazon.co.uk', DE: 'amazon.de', FR: 'amazon.fr', IT: 'amazon.it', CA: 'amazon.ca' })[country] || 'amazon.com';
 }
@@ -1970,13 +2155,13 @@ function affiliateTagFor(country) {
   return countryTag || '';
 }
 
-function buildAmazonUrl(gift, answers) {
+function buildAmazonUrl(gift, answers, exactProduct) {
   var params = new URLSearchParams();
-  params.set('k', gift.amazonQuery);
+  params.set('k', gift.discovery && exactProduct && exactProduct.giftType ? exactProduct.giftType.label : gift.amazonQuery);
   params.set('high-price', String(budgetFor(answers.budget).max));
   var affiliateTag = affiliateTagFor(answers.country || APP_CONFIG.defaultCountry);
   if (affiliateTag) params.set('tag', affiliateTag);
-  if ((state && state.recommendationMode === 'new') || (isSeasonalOccasion(answers.occasion) && state.holidayRefresh)) {
+  if (state.recommendationMode === 'new' || (isSeasonalOccasion(answers.occasion) && state.holidayRefresh) || (gift.discovery && state.discoveryRefresh)) {
     params.set('s', 'date-desc-rank');
     params.set('ref', 'sr_st_date-desc-rank');
   }
@@ -2071,7 +2256,7 @@ function rememberAmazonAccessStatus(country, result) {
 }
 
 function amazonQueryKey(lookup, country) {
-  return country + '|' + lookup.maxPrice + '|' + lookup.query.toLowerCase();
+  return [country, lookup.maxPrice, lookup.department, lookup.newest, lookup.query.toLowerCase()].join('|');
 }
 
 function rememberAmazonQueryPages(country, lookups, pages) {
@@ -2088,21 +2273,27 @@ function rememberAmazonQueryPages(country, lookups, pages) {
 
 function acceptAmazonProducts(country, products) {
   var seen = new Set(amazonSeenByCountry.get(country) || []);
+  var types = new Set(amazonSeenTypesByCountry.get(country) || []);
   var added = false;
   if (!Array.isArray(products)) return added;
   products.forEach(function (product) {
     if (!product || !/^[A-Z0-9]{10}$/.test(product.asin) || seen.has(product.asin)) return;
     var gift = currentRecommendations.find(function (item) { return item.id === product.requestId; });
     if (!gift || exactProductFor(gift, state.answers)) return;
+    var type = gift.discovery && product.giftType && /^\d{1,20}$/.test(product.giftType.id) && typeof product.giftType.label === 'string' && product.giftType.label.trim() ? product.giftType : null;
+    if (type && types.has(type.id)) return;
+    product.giftType = type;
     currentAmazonProducts[gift.id] = product;
     if (!exactProductFor(gift, state.answers)) {
       delete currentAmazonProducts[gift.id];
       return;
     }
     seen.add(product.asin);
+    if (type) types.add(type.id);
     added = true;
   });
   amazonSeenByCountry.set(country, Array.from(seen).slice(-120));
+  amazonSeenTypesByCountry.set(country, Array.from(types).slice(-80));
   return added;
 }
 
@@ -2119,7 +2310,15 @@ function hydrateAmazonProducts(recommendations) {
   var lookups = new Map();
   (recommendations || currentRecommendations).forEach(function (gift) {
     if (!gift || exactProductFor(gift, state.answers)) return;
-    var lookup = { id: gift.id, query: gift.amazonQuery, maxPrice: maxPrice };
+    var lookup = {
+      id: gift.id,
+      query: gift.amazonQuery,
+      maxPrice: maxPrice,
+      discovery: gift.discovery === true,
+      department: gift.discoveryDepartment,
+      child: gift.discoveryChild,
+      newest: gift.discoveryKind === 'profile' && state.discoveryRefresh === true
+    };
     lookup.page = amazonQueryPages.get(amazonQueryKey(lookup, country)) || 1;
     lookups.set(lookup.id, lookup);
   });
@@ -2133,7 +2332,8 @@ function hydrateAmazonProducts(recommendations) {
   return fetchAmazonProducts({
     country: country,
     excludeAsins: amazonSeenByCountry.get(country) || [],
-    queries: Array.from(lookups.values())
+    excludeGiftTypes: amazonSeenTypesByCountry.get(country) || [],
+    queries: Array.from(lookups.values()).sort(function (a, b) { return Number(b.discovery) - Number(a.discovery); })
   }, controller.signal).then(function (result) {
     if (requestToken !== amazonProductHydrationToken || country !== (state.answers.country || APP_CONFIG.defaultCountry)) return;
     rememberAmazonAccessStatus(country, result);
@@ -2156,6 +2356,11 @@ function hydrateAmazonProducts(recommendations) {
 }
 
 function buildReason(gift, answers) {
+  if (gift.discovery) {
+    return interpolate(DISCOVERY_COPY[state.language].reason, {
+      interest: getLabel('interests', gift.interests[0]).toLowerCase()
+    });
+  }
   var interests = selectedInterests(answers);
   var matches = gift.interests.filter(function (interest) { return interests.indexOf(interest) !== -1; });
   var angleReason = gift._recipe && gift._recipe.reason ? recipeCopy(gift._recipe, 'reason') : '';
@@ -2166,6 +2371,12 @@ function buildReason(gift, answers) {
     return 'Conecta con ' + labels.join(' y ') + (styleLabel ? ' y mantiene un tono ' + styleLabel : '') + '. ' + reason;
   }
   return reason;
+}
+
+function discoveryBudget(answers) {
+  var currency = { US: 'USD', GB: 'GBP', CA: 'CAD' }[answers.country] || 'EUR';
+  var amount = new Intl.NumberFormat(state.language, { style: 'currency', currency: currency, maximumFractionDigits: 0 }).format(budgetFor(answers.budget).max);
+  return interpolate(DISCOVERY_COPY[state.language].cap, { amount: amount });
 }
 
 function summaryChips(answers) {
@@ -2242,7 +2453,7 @@ function renderResults(shouldCelebrate, preserveRecommendations, preservePositio
     currentAmazonProducts = Object.create(null);
     amazonProductStatus = 'idle';
     trackedGiftImpressions = Object.create(null);
-    currentRecommendations = sharedRecommendations || rankGifts(state.answers, state.variant);
+    currentRecommendations = sharedRecommendations || recommendationBatch(state.answers, state.variant);
     sharedRecommendations = null;
     state.lastRecommendationIds = currentRecommendations.map(function (gift) { return gift.id; });
     state.lastRecommendationQueries = currentRecommendations.map(function (gift) { return gift.amazonQuery.toLowerCase(); });
@@ -2273,30 +2484,40 @@ function renderResults(shouldCelebrate, preserveRecommendations, preservePositio
       var exactProduct = exactProductFor(gift, state.answers);
       var displayTitle = exactProduct ? exactProduct.title : localized.title;
       var tags = localized.tags.map(function (tag) { return '<span class="gift-tag">' + escapeHtml(tag) + '</span>'; }).join('');
-      var discovery = activeMode === 'new' || localized.isDiscovery;
+      var discovery = activeMode === 'new' || localized.isDiscovery || gift.discovery;
       var cardClass = 'gift-card' + (index === 0 ? ' gift-card-featured' : '') + (discovery ? ' gift-card-discovery' : '');
       var angle = localized.angle ? '<p class="gift-angle"><span class="gift-angle-mark" aria-hidden="true">✦</span>' + escapeHtml(localized.angle) + (discovery ? ' <span class="gift-new-badge">' + escapeHtml(copy.results.newBadge) + '</span>' : '') + '</p>' : '';
-      var highlights = buildFitHighlights(gift, state.answers).map(function (item) { return '<span class="gift-fit-highlight">' + escapeHtml(item) + '</span>'; }).join('');
-      var purchaseTip = buildPurchaseTip(gift);
-      var avoidTip = buildAvoidTip(gift);
+      var fit = '';
+      var tips = '';
+      if (gift.discovery) {
+        var typeLabel = exactProduct && exactProduct.giftType ? interpolate(DISCOVERY_COPY[state.language].category, { label: exactProduct.giftType.label }) : '';
+        angle = '<p class="gift-angle"><span class="gift-new-badge">' + escapeHtml(DISCOVERY_COPY[state.language].badge) + '</span>' +
+          (typeLabel ? ' <span class="gift-tag">' + escapeHtml(typeLabel) + '</span>' : '') + '</p>';
+      } else {
+        var matchRate = giftMatchRate(gift, state.answers);
+        var highlights = buildFitHighlights(gift, state.answers).map(function (item) { return '<span class="gift-fit-highlight">' + escapeHtml(item) + '</span>'; }).join('');
+        fit = '<div class="gift-match" aria-label="' + escapeHtml(formatMatchRate(matchRate)) + '"><span class="gift-match-label">' + escapeHtml(formatMatchRate(matchRate)) + '</span><span class="gift-match-track" aria-hidden="true"><span class="gift-match-fill" style="width: ' + String(matchRate) + '%;"></span></span></div>' +
+          '<div class="gift-fit-highlights" aria-label="' + escapeHtml((FIT_REASON_COPY[state.language] || FIT_REASON_COPY.es).open) + '">' + highlights + '</div>';
+        var purchaseTip = buildPurchaseTip(gift);
+        var avoidTip = buildAvoidTip(gift);
+        tips = '<p class="gift-buying-tip"><strong>' + escapeHtml(purchaseTip.label) + ':</strong> ' + escapeHtml(purchaseTip.text) + '</p>' +
+          '<p class="gift-avoid-tip"><strong>' + escapeHtml(avoidTip.label) + ':</strong> ' + escapeHtml(avoidTip.text) + '</p>';
+      }
       var productMedia = exactProduct && exactProduct.imageUrl ? '<div class="gift-product-media"><img src="' + escapeHtml(exactProduct.imageUrl) + '" alt="" loading="lazy" decoding="async"' + (index === 0 ? ' fetchpriority="high"' : '') + (exactProduct.imageWidth ? ' width="' + String(exactProduct.imageWidth) + '"' : '') + (exactProduct.imageHeight ? ' height="' + String(exactProduct.imageHeight) + '"' : '') + '><span class="gift-product-badge">' + escapeHtml(productCopy('badge')) + '</span></div>' : '';
-      var priceText = exactProduct ? exactProduct.priceDisplay + ' · ' + productCopy('price') : interpolate(copy.results.price, { price: gift.price });
+      var priceText = exactProduct ? exactProduct.priceDisplay + ' · ' + productCopy('price') : (gift.discovery ? discoveryBudget(state.answers) : interpolate(copy.results.price, { price: gift.price }));
       var updatedTime = exactProduct ? formatProductTime(exactProduct.refreshedAt) : '';
       var updatedMarkup = updatedTime ? '<span class="gift-price-updated">' + escapeHtml(interpolate(productCopy('updated'), { time: updatedTime })) + '</span>' : '';
       var primaryUrl = exactProduct ? exactProduct.detailPageURL : buildAmazonUrl(gift, state.answers);
       var primaryLabel = exactProduct ? productCopy('direct') : copy.results.link;
       var primaryLinkType = exactProduct ? 'product' : 'search';
-      var similarLink = exactProduct ? '<a class="gift-similar-link" href="' + escapeHtml(buildAmazonUrl(gift, state.answers)) + '" target="_blank" rel="sponsored nofollow noopener" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-store="' + escapeHtml(amazonDomain(state.answers.country || APP_CONFIG.defaultCountry)) + '" data-gift-link-type="similar">' + escapeHtml(productCopy('similar')) + ' <span aria-hidden="true">↗</span></a>' : '';
+      var similarLink = exactProduct ? '<a class="gift-similar-link" href="' + escapeHtml(buildAmazonUrl(gift, state.answers, exactProduct)) + '" target="_blank" rel="sponsored nofollow noopener" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-store="' + escapeHtml(amazonDomain(state.answers.country || APP_CONFIG.defaultCountry)) + '" data-gift-link-type="similar">' + escapeHtml(productCopy('similar')) + ' <span aria-hidden="true">↗</span></a>' : '';
       var shareMarkup = productShareMarkup(gift, exactProduct, index);
-      return '<article class="' + cardClass + '" data-gift-card-id="' + escapeHtml(gift.id) + '" data-gift-card-position="' + String(index + 1) + '" style="--gift-index: ' + index + ';">' +
+      return '<article class="' + cardClass + '" data-gift-card-id="' + escapeHtml(gift.id) + '" data-gift-card-position="' + String(index + 1) + '"' +
+        (gift.discovery ? ' data-discovery-kind="' + escapeHtml(gift.discoveryKind) + '"' : '') + ' style="--gift-index: ' + index + ';">' +
         (index === 0 ? '<p class="gift-badge">' + escapeHtml(copy.results.badge) + '</p>' : '') +
         '<div class="gift-card-top"><span class="gift-number">' + String(index + 1).padStart(2, '0') + '</span><span class="gift-icon" aria-hidden="true">' + gift.icon + '</span></div>' +
         productMedia + '<h3>' + escapeHtml(displayTitle) + '</h3><p class="gift-price">' + escapeHtml(priceText) + '</p>' + updatedMarkup + angle +
-        '<div class="gift-match" aria-label="' + escapeHtml(formatMatchRate(giftMatchRate(gift, state.answers))) + '"><span class="gift-match-label">' + escapeHtml(formatMatchRate(giftMatchRate(gift, state.answers))) + '</span><span class="gift-match-track" aria-hidden="true"><span class="gift-match-fill" style="width: ' + String(giftMatchRate(gift, state.answers)) + '%;"></span></span></div>' +
-        '<div class="gift-fit-highlights" aria-label="' + escapeHtml((FIT_REASON_COPY[state.language] || FIT_REASON_COPY.es).open) + '">' + highlights + '</div>' +
-        '<p class="gift-reason">' + escapeHtml(buildReason(gift, state.answers)) + '</p>' +
-        '<p class="gift-buying-tip"><strong>' + escapeHtml(purchaseTip.label) + ':</strong> ' + escapeHtml(purchaseTip.text) + '</p>' +
-        '<p class="gift-avoid-tip"><strong>' + escapeHtml(avoidTip.label) + ':</strong> ' + escapeHtml(avoidTip.text) + '</p>' +
+        fit + '<p class="gift-reason">' + escapeHtml(buildReason(gift, state.answers)) + '</p>' + tips +
         '<div class="gift-tags">' + tags + '</div>' +
         '<div class="gift-card-actions"><a class="gift-link" href="' + escapeHtml(primaryUrl) + '" target="_blank" rel="sponsored nofollow noopener" data-gift-id="' + escapeHtml(gift.id) + '" data-gift-position="' + String(index + 1) + '" data-gift-store="' + escapeHtml(amazonDomain(state.answers.country || APP_CONFIG.defaultCountry)) + '" data-gift-link-type="' + primaryLinkType + '">' + escapeHtml(primaryLabel) + ' <span aria-hidden="true">↗</span></a><div class="gift-card-secondary-actions">' + similarLink + shareMarkup + '</div><div class="gift-feedback"><button class="gift-feedback-button" type="button" data-action="feedback" data-feedback="replace" data-gift-id="' + escapeHtml(gift.id) + '">' + escapeHtml(copy.results.change) + ' <span aria-hidden="true">↻</span></button></div></div></article>';
     }).join('') + '</div>' +
@@ -2354,6 +2575,8 @@ function trackGiftImpression(card) {
 
 function showWizardAtLastStep() {
   stopAmazonLookup();
+  state.discoveryRefresh = false;
+  state.holidayRefresh = false;
   hero.hidden = false;
   wizard.hidden = false;
   trustStrip.hidden = false;
@@ -2589,7 +2812,10 @@ function findReplacementGift(giftId) {
   currentRecommendations.forEach(function (gift) {
     currentBaseIds[gift.baseId || baseIdForRecommendationId(gift.id)] = true;
   });
-  var candidates = rankGifts(state.answers, state.variant + 1);
+  var activeGift = currentRecommendations.find(function (gift) { return gift.id === giftId; });
+  var candidates = activeGift && activeGift.discovery
+    ? discoverGiftIdeas(state.answers, state.variant + 1, 4, currentRecommendations.map(function (gift) { return gift.amazonQuery.toLowerCase(); }))
+    : rankGifts(state.answers, state.variant + 1);
   return candidates.find(function (gift) {
     var baseId = gift.baseId || baseIdForRecommendationId(gift.id);
     return baseId !== baseIdForRecommendationId(giftId) && !currentBaseIds[baseId];
@@ -2672,6 +2898,7 @@ results.addEventListener('click', function (event) {
     if (actionName === 'refresh') {
       state.variant += 1;
       state.holidayRefresh = isSeasonalOccasion(state.answers.occasion);
+      state.discoveryRefresh = true;
       trackEvent('recommendations_refreshed', { variant: state.variant, mode: state.recommendationMode || 'fit' });
       renderResults(false);
     }
@@ -2760,6 +2987,7 @@ if (sharedAnswers) {
   state.step = QUESTIONS.length;
   state.recommendationMode = 'fit';
   state.variant = readSharedVariant();
+  state.fromSharedUrl = true;
 } else {
   state.occasionFromLink = readOccasionShortcut(window.location.search);
   if (state.occasionFromLink) state.answers.occasion = state.occasionFromLink;
@@ -2767,16 +2995,7 @@ if (sharedAnswers) {
 
 registerPwa();
 applyLanguage();
-if (sharedAnswers) {
-  render();
-  ensureCatalog().then(function () {
-    sharedRecommendations = readSharedRecommendations(sharedAnswers, state.variant);
-    trackEvent('shared_result_opened', { mode: state.recommendationMode });
-    render();
-  }).catch(function () {});
-} else {
-  render();
-  scheduleCatalogWarmup();
-}
+render();
+if (!sharedAnswers) scheduleCatalogWarmup();
 if (analyticsConsentState === 'granted') loadMixpanel();
 else if (!analyticsConsentState) showAnalyticsConsent();

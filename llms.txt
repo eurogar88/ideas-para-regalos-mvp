@@ -5,7 +5,7 @@
 ## Qué hace
 
 - Cruza relación, género opcional, edad aproximada, ocasión, presupuesto, intereses, estilo y país de compra.
-- Genera recomendaciones a partir de 390 ideas editoriales. Usa búsquedas relacionadas y ficha de Amazon si la API devuelve un producto disponible.
+- Combina 390 ideas editoriales con descubrimiento por tipo de regalo, intereses, ocasión y presupuesto. Cada tarjeta abre una búsqueda de Amazon o la ficha concreta si la API devuelve un producto válido.
 - Guías de temporada: https://regalazo.xyz/regalos-de-navidad/, https://regalazo.xyz/regalos-de-reyes/ y https://regalazo.xyz/regalos-para-amigo-invisible/
 - Presenta un único enfoque: Mejor encaje. El botón “Ver otras ideas” genera otra tanda relevante para evitar resultados repetidos.
 - Si una idea no encaja, permite reemplazar solo esa tarjeta; el resto de la selección se conserva.

@@ -82,11 +82,13 @@ for (const image of ['icon.svg', 'og-image.svg']) {
 }
 
 const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-assert.match(serviceWorker, /regalazo-shell-growth-v18/);
+assert.match(serviceWorker, /regalazo-shell-growth-v19/);
 assert.match(serviceWorker, /event\.request\.mode === 'navigate'/);
 assert.match(serviceWorker, /fetch\(event\.request\)/);
 assert.match(serviceWorker, /styles\.css\?v=growth-ui-21/);
-assert.match(serviceWorker, /app\.js\?v=growth-engine-24/);
+assert.match(serviceWorker, /app\.js\?v=growth-engine-25/);
+assert.match(rootHtml, /app\.js\?v=growth-engine-25/);
+assert.doesNotMatch(rootHtml, /src="\/gift-types\.js/);
 assert.match(serviceWorker, /analytics\.js\?v=analytics-8/);
 
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');

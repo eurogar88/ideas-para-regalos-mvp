@@ -91,6 +91,42 @@ async function main() {
     assert.deepEqual(calls.slice(2).map((call) => JSON.parse(call.options.body).itemPage), [1, 1, 2]);
     assert.ok(calls.slice(2).every((call) => JSON.parse(call.options.body).itemCount === 10));
 
+    const withType = (asin, id, label) => ({
+      ...item(asin, 10),
+      browseNodeInfo: { browseNodes: [{ id: '1', displayName: 'Raíz', isRoot: true }, { id, contextFreeName: label, isRoot: false }] }
+    });
+    search = () => ({ items: [
+      withType('B000TYPE01', '900020', 'Tipo ya mostrado'),
+      withType('B000TYPE02', '900021', 'Prismas de observación'),
+      withType('B000TYPE03', '900021', 'Prismas de observación'),
+      withType('B000TYPE04', '900030', 'Dominós ilustrados')
+    ] });
+    const startDiscovery = calls.length;
+    const discovered = await module.default(new Request('https://regalazo.xyz/api/amazon-products', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        country: 'ES',
+        excludeGiftTypes: ['900020'],
+        queries: [
+          { id: 'profile-tech-original', query: 'regalo tecnología original', maxPrice: 40, discovery: true, department: 'All', newest: true },
+          { id: 'profile-gaming-kit', query: 'regalo juegos infantil', maxPrice: 15, discovery: true, department: 'Electronics', child: true }
+        ]
+      })
+    }), { ip: 'unit-discovery' });
+    assert.equal(discovered.status, 200);
+    const discoveries = (await discovered.json()).products;
+    assert.deepEqual(discoveries.map(product => [product.asin, product.giftType]), [
+      ['B000TYPE02', { id: '900021', label: 'Prismas de observación' }],
+      ['B000TYPE04', { id: '900030', label: 'Dominós ilustrados' }]
+    ]);
+    const [adultSearch, childSearch] = calls.slice(startDiscovery).map(call => JSON.parse(call.options.body));
+    assert.equal(adultSearch.searchIndex, 'All');
+    assert.equal(adultSearch.sortBy, 'NewestArrivals');
+    assert.ok(adultSearch.resources.includes('browseNodeInfo.browseNodes'));
+    assert.equal(childSearch.searchIndex, 'ToysAndGames');
+    assert.equal(childSearch.maxPrice, 1500);
+
     search = () => ({ items: [item('B000UNIT01', 5)], totalResultCount: 1 });
     const exhausted = await module.default(new Request('https://regalazo.xyz/api/amazon-products', {
       method: 'POST',
@@ -133,7 +169,7 @@ async function main() {
       Date.now = now;
     }
 
-    console.log('PASS: live catalog paging, distinct ASINs, hard price cap, safe affiliate URLs, exhausted or denied fallback and recovery');
+    console.log('PASS: catalog paging, distinct ASINs and new gift types, age, price cap, affiliate URLs and denial recovery');
   } finally {
     globalThis.fetch = originalFetch;
     globalThis.Netlify = originalNetlify;

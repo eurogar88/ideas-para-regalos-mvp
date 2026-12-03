@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const catalogSource = fs.readFileSync(path.join(root, 'catalog.js'), 'utf8');
+const giftTypesSource = fs.readFileSync(path.join(root, 'gift-types.js'), 'utf8');
 const amazonFunctionSource = fs.readFileSync(path.join(root, 'netlify', 'functions', 'amazon-products.mjs'), 'utf8');
 const languageStart = source.indexOf('var LANGUAGE_COPY =');
 const analyticsStart = source.indexOf('var ANALYTICS_CONFIG =');
@@ -73,10 +74,11 @@ const setup = [
   source.slice(shareStart, shareEnd),
   source.slice(shareReadStart, replacementStart),
   source.slice(replacementStart, replacementEnd),
-  'globalThis.__api = { GIFT_CATALOG, GIFT_RECIPES, state, currentRecommendations, rankGifts, rememberRecommendations, eligibleCatalogFor, giftClusterKey, buildShareUrl, buildAmazonUrl, readSharedAnswers, readSharedRecommendations, readSharedVariant, baseIdForRecommendationId, isGiftAgeCompatible, isGiftContextCompatible, findReplacementGift, compositionCount, budgetFor, seasonalShortcutOccasions, readOccasionShortcut };'
+  'globalThis.__api = { GIFT_CATALOG, GIFT_RECIPES, state, currentRecommendations, rankGifts, rememberRecommendations, eligibleCatalogFor, giftClusterKey, buildShareUrl, buildAmazonUrl, readSharedAnswers, readSharedRecommendations, readSharedVariant, baseIdForRecommendationId, isGiftAgeCompatible, isGiftContextCompatible, findReplacementGift, compositionCount, budgetFor, seasonalShortcutOccasions, readOccasionShortcut, recommendationBatch };'
 ].join('\n');
 
 vm.runInNewContext(catalogSource, context, { filename: 'catalog.js' });
+vm.runInNewContext(giftTypesSource, context, { filename: 'gift-types.js' });
 vm.runInNewContext(setup, context, { filename: 'app.js' });
 const api = context.__api;
 
@@ -114,6 +116,7 @@ function resetProfile() {
   api.state.dismissedBaseIds = [];
   api.state.recommendationMode = 'fit';
   api.state.holidayRefresh = false;
+  api.state.discoveryRefresh = false;
 }
 
 function baseIds(gifts) {
@@ -229,4 +232,69 @@ for (const holiday of [
   assert.equal(new Set([...first, ...second].map((gift) => gift.amazonQuery.toLowerCase())).size, 20, holiday.occasion + ' reused a search');
 }
 
-console.log(`PASS: ${api.GIFT_CATALOG.length} base ideas, ${api.GIFT_RECIPES.length} angles, ${api.compositionCount()} compositions, age/budget/refresh/share checks`);
+const externalTypes = context.window.RegalazoGiftTypes.types;
+const typesById = new Map(externalTypes.map(type => ['type-' + type.id, type]));
+const retailProfiles = [
+  answers({ occasion: 'christmas', relation: 'parent', age: '50plus', budget: 'under20', interests: ['travel'] }),
+  answers({ occasion: 'reyes', relation: 'child', age: 'child', budget: 'upto10', interests: ['creative'] }),
+  answers({ occasion: 'secret-santa', relation: 'coworker', age: 'unknown', budget: 'upto15', interests: ['food'] }),
+  answers({ interests: ['beauty'], budget: 'under20' })
+];
+assert.equal(typesById.size, externalTypes.length, 'the independent types need distinct IDs');
+assert.ok(typesById.size > 1000);
+assert.ok(externalTypes.every(type => type.names.length === 5 && type.names.every(Boolean)));
+
+for (const profile of retailProfiles) {
+  resetProfile();
+  const label = profile.occasion + '/' + profile.interests[0];
+  const previouslyShown = new Set();
+  for (let round = 0; round < 2; round += 1) {
+    const batch = api.recommendationBatch(profile, 554 + round);
+    const types = batch.filter(gift => gift.discoveryKind === 'taxonomy');
+    const broad = batch.filter(gift => gift.discoveryKind === 'profile');
+    const cap = api.budgetFor(profile.budget).max;
+    assert.equal(batch.length, 10, label);
+    assert.equal(types.length, 3, label);
+    assert.equal(broad.length, 1, label);
+    assert.equal(new Set(batch.map(gift => gift.amazonQuery.toLowerCase())).size, 10, label);
+    assert.ok(types.every(gift => !previouslyShown.has(gift.id)), label + ' repeated a discovery');
+    assert.ok(broad.every(gift => !previouslyShown.has(gift.id)), label + ' repeated the broad search');
+    for (const gift of types) {
+      const type = typesById.get(gift.id);
+      assert.ok(type.interests.some(interest => profile.interests.includes(interest)), label + ' drifted from their interest');
+      if (cap <= 15) assert.ok(type.compact, label + ' used a large gift family');
+      if (profile.age === 'child') assert.ok(type.forChildren && gift.discoveryChild, label + ' used an adult gift family');
+    }
+    for (const gift of batch) {
+      const url = new URL(api.buildAmazonUrl(gift, profile));
+      assert.equal(url.pathname, '/s');
+      assert.equal(url.searchParams.get('tag'), 'lamamihacker-21');
+      assert.equal(url.searchParams.get('high-price'), String(cap));
+      assert.equal(url.searchParams.get('k'), gift.amazonQuery);
+      if (gift.discovery) assert.equal(gift.price, undefined, 'discovery should not fabricate a price');
+      previouslyShown.add(gift.id);
+    }
+    api.state.lastRecommendationIds = batch.map(gift => gift.id);
+    api.state.lastRecommendationQueries = batch.map(gift => gift.amazonQuery.toLowerCase());
+    api.rememberRecommendations(profile, batch);
+    api.state.discoveryRefresh = true;
+  }
+}
+
+resetProfile();
+const mixedProfile = retailProfiles[1];
+api.state.answers = mixedProfile;
+api.state.variant = 300;
+const mixedBatch = api.recommendationBatch(mixedProfile, api.state.variant);
+api.currentRecommendations.splice(0, api.currentRecommendations.length, ...mixedBatch);
+context.window.location.search = new URL(api.buildShareUrl()).search;
+const reshared = api.readSharedRecommendations(api.readSharedAnswers(), api.readSharedVariant());
+assert.deepEqual(reshared.map(gift => gift.amazonQuery), mixedBatch.map(gift => gift.amazonQuery), 'shared discovery searches did not round-trip');
+
+resetProfile();
+context.window.RegalazoGiftTypes = null;
+const withoutTaxonomy = api.recommendationBatch(mixedProfile, 102);
+assert.equal(withoutTaxonomy.length, 10, 'the quiz must work if the taxonomy asset fails to load');
+assert.ok(withoutTaxonomy.some(gift => gift.discoveryKind === 'profile'));
+
+console.log(`PASS: ${api.GIFT_CATALOG.length} editorial ideas, ${externalTypes.length} independent types, and age, budget, rotation, fallback and share checks`);

@@ -19,6 +19,10 @@ const MAX_QUERIES = 10;
 const ITEMS_PER_SEARCH = 10;
 const MAX_SEARCH_PAGE = 10;
 const MAX_FOLLOWUPS = 2;
+const DISCOVERY_DEPARTMENTS = new Set([
+  'All', 'Books', 'Electronics', 'Beauty', 'GroceryAndGourmetFood', 'HomeAndKitchen',
+  'Luggage', 'MusicalInstruments', 'OfficeProducts', 'SportsAndOutdoors', 'ToysAndGames'
+]);
 const SEARCH_INTERVAL_MS = 1050;
 const ACCESS_RETRY_MS = 3 * 60 * 1000;
 const REQUEST_WINDOW_MS = 60 * 1000;
@@ -69,10 +73,16 @@ function normaliseQueries(value) {
     var query = String(item.query || '').replace(/\s+/g, ' ').trim().slice(0, 180);
     var maxPrice = Number(item.maxPrice);
     var page = Number(item.page);
+    var discovery = item.discovery === true;
+    var department = DISCOVERY_DEPARTMENTS.has(item.department) ? item.department : 'All';
+    if (item.child === true && department !== 'Books') department = 'ToysAndGames';
     if (!id || !query) return null;
     return {
       id: id,
       query: query,
+      discovery: discovery,
+      department: discovery ? department : 'All',
+      newest: discovery && item.newest === true,
       page: Number.isInteger(page) && page > 0 ? Math.min(page, MAX_SEARCH_PAGE) : 1,
       maxPrice: Number.isFinite(maxPrice) && maxPrice > 0 ? Math.min(Math.round(maxPrice), 100000) : null
     };
@@ -82,6 +92,18 @@ function normaliseQueries(value) {
 function normaliseAsin(value) {
   const asin = typeof value === 'string' ? value.trim().toUpperCase() : '';
   return /^[A-Z0-9]{10}$/.test(asin) ? asin : '';
+}
+
+function giftTypeFrom(item) {
+  const nodes = item.browseNodeInfo && item.browseNodeInfo.browseNodes;
+  if (!Array.isArray(nodes)) return null;
+  for (const node of nodes) {
+    if (!node || node.isRoot !== false) continue;
+    const id = String(node.id || '');
+    const label = String(node.contextFreeName || node.displayName || '').trim();
+    if (/^\d{1,20}$/.test(id) && label && label.length < 100) return { id, label };
+  }
+  return null;
 }
 
 function isAllowedAmazonUrl(value, domain, partnerTag) {
@@ -137,6 +159,7 @@ function normaliseItem(item, lookup, marketplace, partnerTag) {
   return {
     requestId: lookup.id,
     asin: asin,
+    giftType: lookup.discovery ? giftTypeFrom(item) : undefined,
     title: title.slice(0, 240),
     detailPageURL: item.detailPageURL,
     imageUrl: image && image.url ? safeAmazonImageUrl(image.url) : '',
@@ -211,14 +234,14 @@ async function searchItems(token, lookup, country, partnerTag, page, signal) {
   var marketplace = MARKETPLACES[country];
   var payload = {
     keywords: lookup.query,
-    searchIndex: 'All',
+    searchIndex: lookup.department,
     partnerTag: partnerTag,
     marketplace: marketplace.domain,
     itemCount: ITEMS_PER_SEARCH,
     itemPage: page,
     condition: 'New',
     availability: 'Available',
-    sortBy: 'Relevance',
+    sortBy: lookup.newest ? 'NewestArrivals' : 'Relevance',
     resources: [
       'images.primary.medium',
       'itemInfo.title',
@@ -226,6 +249,7 @@ async function searchItems(token, lookup, country, partnerTag, page, signal) {
       'offersV2.listings.availability'
     ]
   };
+  if (lookup.discovery) payload.resources.push('browseNodeInfo.browseNodes');
   if (lookup.maxPrice) payload.maxPrice = lookup.maxPrice * 100;
   await waitForSearchSlot(signal);
   var response = await fetch(AMAZON_API_URL, {
@@ -300,6 +324,9 @@ export default async function handler(request, context) {
 
   var exclusions = Array.isArray(body.excludeAsins) ? body.excludeAsins : [];
   var seen = new Set(exclusions.slice(-120).map(normaliseAsin).filter(Boolean));
+  var typeExclusions = Array.isArray(body.excludeGiftTypes) ? body.excludeGiftTypes : [];
+  var seenTypes = new Set(typeExclusions.slice(-80).filter(function (id) { return typeof id === 'string' && /^\d{1,20}$/.test(id); }));
+  var isUnseen = function (item) { return !seen.has(item.asin) && (!item.giftType || !seenTypes.has(item.giftType.id)); };
   var products = [];
   var pages = [];
   var failures = 0;
@@ -311,15 +338,16 @@ export default async function handler(request, context) {
       if (signal.aborted) break;
       try {
         var matches = await searchItems(token, lookup, country, partnerTag, lookup.page, signal);
-        var product = matches.products.find(function (item) { return !seen.has(item.asin); });
+        var product = matches.products.find(isUnseen);
         if (!product && matches.nextPage !== lookup.page && followups > 0) {
           followups -= 1;
           matches = await searchItems(token, lookup, country, partnerTag, matches.nextPage, signal);
-          product = matches.products.find(function (item) { return !seen.has(item.asin); });
+          product = matches.products.find(isUnseen);
         }
         pages.push({ requestId: lookup.id, nextPage: matches.nextPage });
         if (product) {
           seen.add(product.asin);
+          if (product.giftType) seenTypes.add(product.giftType.id);
           products.push(product);
         }
       } catch (error) {
