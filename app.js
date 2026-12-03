@@ -1482,7 +1482,11 @@ function handleOption(value, scrollPosition) {
     trackEvent('quiz_answered', { questionId: question.id, value: state.answers[question.id], step: state.step + 1 });
   } else {
     state.answers[question.id] = value;
-    if (question.id === 'occasion') renderOccasionShortcuts();
+    if (question.id === 'occasion') {
+      renderOccasionShortcuts();
+      if (value === 'christmas') showChristmasSnow();
+      else clearChristmasSnow();
+    }
     trackEvent('quiz_answered', { questionId: question.id, value: value, step: state.step + 1 });
     advance(scrollPosition);
     return;
@@ -2385,7 +2389,39 @@ function summaryChips(answers) {
   return chips.filter(Boolean).map(function (chip) { return '<span class="summary-chip">' + escapeHtml(chip) + '</span>'; }).join('');
 }
 
+function clearChristmasSnow() {
+  var snow = document.getElementById('christmas-snow');
+  if (snow) snow.remove();
+}
+
+function showChristmasSnow() {
+  clearChristmasSnow();
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var snow = document.createElement('div');
+  snow.id = 'christmas-snow';
+  snow.className = 'christmas-snow';
+  snow.setAttribute('aria-hidden', 'true');
+  var count = window.innerWidth < 640 ? 14 : 20;
+
+  for (var index = 0; index < count; index += 1) {
+    var flake = document.createElement('span');
+    flake.className = 'christmas-snowflake';
+    flake.style.setProperty('--flake-x', ((index + Math.random()) / count * 100).toFixed(2) + '%');
+    flake.style.setProperty('--flake-size', (3 + Math.random() * 4).toFixed(1) + 'px');
+    flake.style.setProperty('--flake-opacity', (0.44 + Math.random() * 0.26).toFixed(2));
+    flake.style.setProperty('--flake-drift', Math.round((Math.random() - 0.5) * 64) + 'px');
+    flake.style.setProperty('--flake-duration', (3700 + Math.round(Math.random() * 1700)) + 'ms');
+    flake.style.setProperty('--flake-delay', Math.round(Math.random() * 850) + 'ms');
+    snow.appendChild(flake);
+  }
+
+  document.body.appendChild(snow);
+  window.setTimeout(function () { snow.remove(); }, 6500);
+}
+
 function celebrate() {
+  clearChristmasSnow();
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var canvas = document.createElement('canvas');
   canvas.className = 'confetti-canvas';
@@ -2587,6 +2623,7 @@ function showWizardAtLastStep() {
 }
 
 function resetApp() {
+  clearChristmasSnow();
   trackEvent('quiz_reset', {});
   try {
     var resetUrl = new URL(window.location.href);
@@ -2996,6 +3033,7 @@ if (sharedAnswers) {
 registerPwa();
 applyLanguage();
 render();
+if (state.occasionFromLink === 'christmas') showChristmasSnow();
 if (!sharedAnswers) scheduleCatalogWarmup();
 if (analyticsConsentState === 'granted') loadMixpanel();
 else if (!analyticsConsentState) showAnalyticsConsent();

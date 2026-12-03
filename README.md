@@ -17,6 +17,7 @@ MVP público y mobile-first de recomendaciones de regalos. La experiencia funcio
 - El idioma inicial respeta una preferencia guardada por el usuario; si no existe, usa el idioma del navegador o del sistema cuando está disponible y cae a inglés. Elegir otro idioma lo deja como preferencia persistente.
 - Modo oscuro alternable con un solo icono en todas las páginas; respeta la preferencia del sistema en la primera visita, recuerda la elección localmente y evita el destello claro gracias a un preloader inline.
 - En resultados, “Ver otras ideas” ofrece una nueva tanda relevante con una transición suave. Respeta `prefers-reduced-motion`.
+- Al elegir Navidad o entrar por su atajo, cae nieve unos segundos. La animación queda oculta con la opción de reducir movimiento.
 - Bloque de descubrimiento semanal que rota automáticamente una idea distinta cada siete días, sin añadir un feed, una base de datos ni un deploy manual. Si está disponible la API autorizada, consulta un producto real para mostrar título, imagen, precio y ficha; conserva “Ver similares” como búsqueda alternativa y degrada a la búsqueda editorial si no hay ficha válida.
 - Dominios de Amazon localizados para España, Estados Unidos, Reino Unido, Alemania, Francia, Italia y Canadá.
 - La etiqueta de afiliación actualmente configurada y pendiente de validación operativa es `lamamihacker-21` para España. Los demás marketplaces abren enlaces sin etiqueta hasta configurar y verificar un tracking ID propio; nunca se reutiliza una etiqueta de otro país.

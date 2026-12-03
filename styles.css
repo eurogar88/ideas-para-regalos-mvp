@@ -837,6 +837,37 @@ a { color: inherit; }
   pointer-events: none;
 }
 
+.christmas-snow {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.christmas-snowflake {
+  position: absolute;
+  top: -8px;
+  left: var(--flake-x);
+  width: var(--flake-size);
+  height: var(--flake-size);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff 20%, #cae0f6 80%);
+  box-shadow: 0 0 0 0.5px rgba(89, 123, 151, 0.32), 0 0 4px rgba(222, 243, 255, 0.58);
+  opacity: 0;
+  animation: christmas-snowfall var(--flake-duration) linear var(--flake-delay) both;
+}
+
+@keyframes christmas-snowfall {
+  from { opacity: 0; transform: translate3d(0, 0, 0); }
+  16%, 76% { opacity: var(--flake-opacity); }
+  to { opacity: 0; transform: translate3d(var(--flake-drift), calc(100vh + 18px), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow { display: none; }
+}
+
 @keyframes question-in {
   from { opacity: 0; transform: translate3d(0, 10px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
